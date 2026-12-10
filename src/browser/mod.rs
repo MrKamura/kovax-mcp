@@ -1,7 +1,9 @@
 //! Browser backend abstraction — agents never depend on Stub/CDP/Servo details.
 
+mod cdp;
 mod stub;
 
+pub use cdp::{CdpBackend, CdpConfig};
 pub use stub::StubBackend;
 
 use crate::error::Result;

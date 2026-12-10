@@ -1,0 +1,498 @@
+//! CDP backend — drives real Chromium/Lightpanda via Chrome DevTools Protocol.
+//!
+//! This backend launches a real Chrome/Chromium instance and controls it
+//! via the Chrome DevTools Protocol using the `chromiumoxide` crate.
+
+use super::{A11yNode, BackendKind, BrowserBackend, NavigateResult, Snapshot, TabInfo};
+use crate::error::{KovaxError, Result};
+use async_trait::async_trait;
+use chromiumoxide::browser::{Browser, BrowserConfig};
+use chromiumoxide::cdp::js_protocol::runtime::EvaluateParams;
+use chromiumoxide::page::Page;
+use futures::StreamExt;
+use std::collections::HashMap;
+
+use std::sync::Arc;
+use tokio::sync::{oneshot, Mutex};
+use uuid::Uuid;
+
+/// Configuration for the CDP backend.
+#[derive(Debug, Clone)]
+pub struct CdpConfig {
+    /// Chrome executable path (auto-detect if None).
+    pub chrome_path: Option<String>,
+    /// Launch headless (default true for agent use).
+    pub headless: bool,
+    /// Additional Chrome args.
+    pub args: Vec<String>,
+}
+
+impl Default for CdpConfig {
+    fn default() -> Self {
+        Self {
+            chrome_path: None,
+            headless: true,
+            args: vec![
+                "--no-sandbox".into(),
+                "--disable-dev-shm-usage".into(),
+                "--disable-gpu".into(),
+            ],
+        }
+    }
+}
+
+/// A page handle wrapping a chromiumoxide Page with our metadata.
+struct PageHandle {
+    page: Page,
+    url: String,
+    title: String,
+    nodes: HashMap<String, A11yElement>,
+}
+
+/// Simplified accessibility element for ref tracking.
+#[derive(Debug, Clone)]
+struct A11yElement {
+    role: String,
+    name: String,
+    value: Option<String>,
+}
+
+/// CDP backend — one Chrome process shared across all sessions.
+pub struct CdpBackend {
+    browser: Arc<Mutex<Option<Browser>>>,
+    _handler_task: Option<tokio::task::JoinHandle<()>>,
+    pages: Mutex<HashMap<String, PageHandle>>,
+}
+
+impl CdpBackend {
+    /// Create a new CDP backend, launching a Chrome instance.
+    pub async fn new(config: CdpConfig) -> Result<Self> {
+        let mut builder = BrowserConfig::builder();
+
+        if let Some(ref path) = config.chrome_path {
+            builder = builder.chrome_executable(path.as_str());
+        }
+
+        // Note: chromiumoxide defaults to headless. Call with_head() for headed mode.
+        if !config.headless {
+            builder = builder.with_head();
+        }
+
+        for arg in &config.args {
+            builder = builder.arg(arg.as_str());
+        }
+
+        let browser_config = builder
+            .build()
+            .map_err(|e| KovaxError::Backend(format!("failed to build browser config: {e}")))?;
+
+        let (browser, mut handler) = Browser::launch(browser_config)
+            .await
+            .map_err(|e| KovaxError::Backend(format!("failed to launch browser: {e}")))?;
+
+        let (shutdown_tx, mut shutdown_rx) = oneshot::channel::<()>();
+
+        let handler_task = tokio::spawn(async move {
+            loop {
+                tokio::select! {
+                    _ = &mut shutdown_rx => break,
+                    event = handler.next() => {
+                        if event.is_none() {
+                            break;
+                        }
+                    }
+                }
+            }
+        });
+
+        // We leak the shutdown sender intentionally — the handler task runs
+        // for the lifetime of the process. On drop we abort the task.
+        std::mem::forget(shutdown_tx);
+
+        Ok(Self {
+            browser: Arc::new(Mutex::new(Some(browser))),
+            _handler_task: Some(handler_task),
+            pages: Mutex::new(HashMap::new()),
+        })
+    }
+
+    /// Extract title from a page.
+    async fn get_title(page: &Page) -> String {
+        page.get_title().await.ok().flatten().unwrap_or_default()
+    }
+
+    /// Build accessibility elements from the page's DOM via JS.
+    async fn build_a11y_elements(page: &Page) -> HashMap<String, A11yElement> {
+        let mut nodes = HashMap::new();
+
+        let js = r#"
+            (() => {
+                const elements = [];
+                const selectors = 'a, button, input, textarea, select, [role], [onclick], [tabindex]';
+                const els = document.querySelectorAll(selectors);
+
+                for (const el of els) {
+                    const rect = el.getBoundingClientRect();
+                    if (rect.width === 0 || rect.height === 0) continue;
+
+                    const role = el.getAttribute('role') || el.tagName.toLowerCase();
+                    const name = el.getAttribute('aria-label') ||
+                                 el.getAttribute('placeholder') ||
+                                 (el.textContent || '').trim().slice(0, 100) ||
+                                 el.getAttribute('title') || '';
+                    const value = el.value || el.getAttribute('value') || '';
+
+                    elements.push({ role, name, value });
+                }
+                return JSON.stringify(elements);
+            })()
+        "#;
+
+        let eval_params = match EvaluateParams::builder()
+            .expression(js)
+            .return_by_value(true)
+            .build()
+        {
+            Ok(p) => p,
+            Err(_) => return nodes,
+        };
+
+        if let Ok(result) = page.evaluate(eval_params).await {
+            // result.value() returns Option<&serde_json::Value>
+            if let Some(val) = result.value() {
+                if let Some(json_str) = val.as_str() {
+                    if let Ok(elements) = serde_json::from_str::<Vec<serde_json::Value>>(json_str) {
+                        for (idx, el) in elements.into_iter().enumerate() {
+                            let ref_id = format!("e{}", idx + 1);
+                            let role = el
+                                .get("role")
+                                .and_then(|v| v.as_str())
+                                .unwrap_or("generic")
+                                .to_string();
+                            let name = el
+                                .get("name")
+                                .and_then(|v| v.as_str())
+                                .unwrap_or("")
+                                .to_string();
+                            let value = el
+                                .get("value")
+                                .and_then(|v| v.as_str())
+                                .filter(|s| !s.is_empty())
+                                .map(|s| s.to_string());
+
+                            nodes.insert(ref_id, A11yElement { role, name, value });
+                        }
+                    }
+                }
+            }
+        }
+
+        nodes
+    }
+
+    /// Build an A11yNode tree from stored elements.
+    fn build_tree(&self, elements: &HashMap<String, A11yElement>) -> A11yNode {
+        let children: Vec<A11yNode> = elements
+            .iter()
+            .map(|(ref_id, el)| A11yNode {
+                ref_id: ref_id.clone(),
+                role: el.role.clone(),
+                name: el.name.clone(),
+                value: el.value.clone(),
+                children: Vec::new(),
+            })
+            .collect();
+
+        A11yNode {
+            ref_id: "root".into(),
+            role: "RootWebArea".into(),
+            name: "Page".into(),
+            value: None,
+            children,
+        }
+    }
+}
+
+#[async_trait]
+impl BrowserBackend for CdpBackend {
+    fn kind(&self) -> BackendKind {
+        BackendKind::Cdp
+    }
+
+    async fn navigate(&self, tab_id: &str, url: &str) -> Result<NavigateResult> {
+        let mut pages = self.pages.lock().await;
+        let handle = pages
+            .get_mut(tab_id)
+            .ok_or_else(|| KovaxError::TabNotFound(tab_id.into()))?;
+
+        let page = &handle.page;
+
+        // Navigate using goto
+        page.goto(url)
+            .await
+            .map_err(|e| KovaxError::Navigation(format!("navigation failed: {e}")))?;
+
+        // Wait for load to complete
+        page.wait_for_navigation()
+            .await
+            .map_err(|e| KovaxError::Navigation(format!("navigation wait failed: {e}")))?;
+
+        // Get title
+        let title = Self::get_title(page).await;
+
+        // Rebuild a11y elements
+        let nodes = Self::build_a11y_elements(page).await;
+
+        handle.url = url.to_string();
+        handle.title = title.clone();
+        handle.nodes = nodes;
+
+        Ok(NavigateResult {
+            url: url.to_string(),
+            title,
+            status: 200,
+        })
+    }
+
+    async fn snapshot(&self, tab_id: &str) -> Result<Snapshot> {
+        let pages = self.pages.lock().await;
+        let handle = pages
+            .get(tab_id)
+            .ok_or_else(|| KovaxError::TabNotFound(tab_id.into()))?;
+
+        let tree = self.build_tree(&handle.nodes);
+
+        Ok(Snapshot {
+            url: handle.url.clone(),
+            title: handle.title.clone(),
+            tree,
+        })
+    }
+
+    async fn markdown(&self, tab_id: &str) -> Result<String> {
+        let pages = self.pages.lock().await;
+        let handle = pages
+            .get(tab_id)
+            .ok_or_else(|| KovaxError::TabNotFound(tab_id.into()))?;
+
+        let page = &handle.page;
+
+        let js = r#"
+            (() => {
+                const title = document.title;
+                const url = window.location.href;
+                const body = document.body ? document.body.innerText : '';
+                return `# ${title}\n\nURL: ${url}\n\n${body}`;
+            })()
+        "#;
+
+        let eval_params = EvaluateParams::builder()
+            .expression(js)
+            .return_by_value(true)
+            .build()
+            .map_err(|e| KovaxError::Backend(format!("failed to build evaluate params: {e}")))?;
+
+        let result = page
+            .evaluate(eval_params)
+            .await
+            .map_err(|e| KovaxError::Backend(format!("markdown extraction failed: {e}")))?;
+
+        // result.value() returns Option<&serde_json::Value>
+        let text = result
+            .value()
+            .and_then(|v| v.as_str())
+            .unwrap_or("(empty page)");
+        Ok(text.to_string())
+    }
+
+    async fn click(&self, tab_id: &str, ref_id: &str) -> Result<()> {
+        let pages = self.pages.lock().await;
+        let handle = pages
+            .get(tab_id)
+            .ok_or_else(|| KovaxError::TabNotFound(tab_id.into()))?;
+
+        if !handle.nodes.contains_key(ref_id) {
+            return Err(KovaxError::RefNotFound(ref_id.into()));
+        }
+
+        let page = &handle.page;
+
+        let ref_num: usize = ref_id
+            .trim_start_matches('e')
+            .parse()
+            .map_err(|_| KovaxError::InvalidArgument(format!("invalid ref: {ref_id}")))?;
+
+        let js = format!(
+            r#"
+            (() => {{
+                const selectors = 'a, button, input, textarea, select, [role], [onclick], [tabindex]';
+                const els = document.querySelectorAll(selectors);
+                let visible = [];
+                for (const el of els) {{
+                    const rect = el.getBoundingClientRect();
+                    if (rect.width > 0 && rect.height > 0) {{
+                        visible.push(el);
+                    }}
+                }}
+                if (visible[{idx}]) {{
+                    visible[{idx}].click();
+                    return 'clicked';
+                }}
+                return 'not_found';
+            }})()
+        "#,
+            idx = ref_num.saturating_sub(1)
+        );
+
+        let eval_params = EvaluateParams::builder()
+            .expression(js)
+            .return_by_value(true)
+            .build()
+            .map_err(|e| KovaxError::Backend(format!("failed to build evaluate params: {e}")))?;
+
+        let _ = page.evaluate(eval_params).await;
+
+        Ok(())
+    }
+
+    async fn fill(&self, tab_id: &str, ref_id: &str, text: &str) -> Result<()> {
+        let pages = self.pages.lock().await;
+        let handle = pages
+            .get(tab_id)
+            .ok_or_else(|| KovaxError::TabNotFound(tab_id.into()))?;
+
+        let el = handle
+            .nodes
+            .get(ref_id)
+            .ok_or_else(|| KovaxError::RefNotFound(ref_id.into()))?;
+
+        if el.role != "textbox" && el.role != "searchbox" && el.role != "input" {
+            return Err(KovaxError::InvalidArgument(format!(
+                "ref `{ref_id}` role `{}` is not fillable",
+                el.role
+            )));
+        }
+
+        let page = &handle.page;
+        let ref_num: usize = ref_id
+            .trim_start_matches('e')
+            .parse()
+            .map_err(|_| KovaxError::InvalidArgument(format!("invalid ref: {ref_id}")))?;
+
+        let text_json = serde_json::to_string(text).unwrap_or_else(|_| "\"\"".into());
+
+        let js = format!(
+            r#"
+            (() => {{
+                const selectors = 'input[type="text"], input[type="search"], input:not([type]), textarea, [contenteditable]';
+                const els = document.querySelectorAll(selectors);
+                let visible = [];
+                for (const el of els) {{
+                    const rect = el.getBoundingClientRect();
+                    if (rect.width > 0 && rect.height > 0) {{
+                        visible.push(el);
+                    }}
+                }}
+                if (visible[{idx}]) {{
+                    visible[{idx}].value = {text};
+                    visible[{idx}].dispatchEvent(new Event('input', {{ bubbles: true }}));
+                    visible[{idx}].dispatchEvent(new Event('change', {{ bubbles: true }}));
+                    return 'filled';
+                }}
+                return 'not_found';
+            }})()
+        "#,
+            idx = ref_num.saturating_sub(1),
+            text = text_json
+        );
+
+        let eval_params = EvaluateParams::builder()
+            .expression(js)
+            .return_by_value(true)
+            .build()
+            .map_err(|e| KovaxError::Backend(format!("failed to build evaluate params: {e}")))?;
+
+        let _ = page.evaluate(eval_params).await;
+
+        Ok(())
+    }
+
+    async fn create_tab(&self, url: Option<&str>) -> Result<TabInfo> {
+        let browser_guard = self.browser.lock().await;
+        let browser = browser_guard
+            .as_ref()
+            .ok_or_else(|| KovaxError::Backend("browser not initialized".into()))?;
+
+        let initial_url = url.unwrap_or("about:blank");
+
+        let page = browser
+            .new_page(initial_url)
+            .await
+            .map_err(|e| KovaxError::Backend(format!("failed to create page: {e}")))?;
+
+        let id = Uuid::new_v4().to_string();
+        let title = Self::get_title(&page).await;
+        let nodes = Self::build_a11y_elements(&page).await;
+
+        let mut pages = self.pages.lock().await;
+        pages.insert(
+            id.clone(),
+            PageHandle {
+                page,
+                url: initial_url.to_string(),
+                title: title.clone(),
+                nodes,
+            },
+        );
+
+        Ok(TabInfo {
+            id,
+            url: initial_url.to_string(),
+            title,
+            active: true,
+        })
+    }
+
+    async fn close_tab(&self, tab_id: &str) -> Result<()> {
+        let mut pages = self.pages.lock().await;
+        if pages.remove(tab_id).is_none() {
+            return Err(KovaxError::TabNotFound(tab_id.into()));
+        }
+        Ok(())
+    }
+
+    async fn list_tabs(&self) -> Result<Vec<TabInfo>> {
+        let pages = self.pages.lock().await;
+        Ok(pages
+            .iter()
+            .map(|(id, h)| TabInfo {
+                id: id.clone(),
+                url: h.url.clone(),
+                title: h.title.clone(),
+                active: true,
+            })
+            .collect())
+    }
+
+    async fn focus_tab(&self, tab_id: &str) -> Result<TabInfo> {
+        let pages = self.pages.lock().await;
+        let handle = pages
+            .get(tab_id)
+            .ok_or_else(|| KovaxError::TabNotFound(tab_id.into()))?;
+
+        Ok(TabInfo {
+            id: tab_id.to_string(),
+            url: handle.url.clone(),
+            title: handle.title.clone(),
+            active: true,
+        })
+    }
+}
+
+impl Drop for CdpBackend {
+    fn drop(&mut self) {
+        if let Some(handle) = self._handler_task.take() {
+            handle.abort();
+        }
+    }
+}

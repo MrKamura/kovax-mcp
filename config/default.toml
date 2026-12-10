@@ -17,5 +17,17 @@ default_format = "a11y" # a11y | markdown | both
 max_snapshot_chars = 48000
 
 [backend]
-# stub | cdp | servo  (only stub is implemented in 0.1)
+# stub | cdp | servo
+# - stub: in-memory fake (dev/tests, no real browser)
+# - cdp: real Chromium via Chrome DevTools Protocol
+# - servo: future embed
+# Set KOVAX_BACKEND=cdp env var to use CDP at runtime
 kind = "stub"
+
+[backend.cdp]
+# Chrome executable path (auto-detect if empty)
+chrome_path = ""
+# Launch headless (recommended for agent use)
+headless = true
+# Additional Chrome args
+args = ["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu"]

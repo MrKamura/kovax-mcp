@@ -105,14 +105,33 @@ impl KovaxServer {
         }
     }
 
+    /// Create a server with CDP backend (real Chromium).
+    ///
+    /// Note: The CDP backend launches Chrome asynchronously. This method
+    /// should be called from within a tokio runtime context.
+    pub async fn with_cdp(policy: PolicyConfig) -> Result<Self, KovaxError> {
+        let policy = Arc::new(PolicyGuard::new(policy));
+        let cdp_config = crate::browser::CdpConfig::default();
+
+        // Launch browser once, share across all sessions
+        let cdp_backend = crate::browser::CdpBackend::new(cdp_config).await?;
+        let cdp_backend = Arc::new(cdp_backend);
+
+        let backend_factory: Arc<
+            dyn Fn() -> Arc<dyn crate::browser::BrowserBackend> + Send + Sync,
+        > = Arc::new(move || cdp_backend.clone() as Arc<dyn crate::browser::BrowserBackend>);
+
+        let store = Arc::new(SessionStore::new(policy, backend_factory));
+        Ok(Self {
+            store,
+            tool_router: Self::tool_router(),
+        })
+    }
+
     async fn resolve_session(&self, session_id: Option<String>) -> Result<String, CallToolResult> {
         match session_id {
             Some(id) => Ok(id),
-            None => self
-                .store
-                .ensure_default_session()
-                .await
-                .map_err(tool_err),
+            None => self.store.ensure_default_session().await.map_err(tool_err),
         }
     }
 }
@@ -316,11 +335,7 @@ impl KovaxServer {
             Ok(id) => id,
             Err(result) => return Ok(result),
         };
-        match self
-            .store
-            .set_active_tab(&session_id, &params.tab_id)
-            .await
-        {
+        match self.store.set_active_tab(&session_id, &params.tab_id).await {
             Ok(info) => json_ok(&info),
             Err(err) => Ok(tool_err(err)),
         }
@@ -333,10 +348,21 @@ impl KovaxServer {
             Err(err) => return Ok(tool_err(err)),
         };
         let cfg = self.store.policy().config();
+
+        // Detect backend kind from first session if available
+        let backend_kind = if let Some(session) = sessions.first() {
+            match self.store.backend(&session.id).await {
+                Ok(b) => format!("{:?}", b.kind()).to_lowercase(),
+                Err(_) => "unknown".to_string(),
+            }
+        } else {
+            "stub".to_string()
+        };
+
         json_ok(&serde_json::json!({
             "name": "kovax-mcp",
             "version": env!("CARGO_PKG_VERSION"),
-            "backend": "stub",
+            "backend": backend_kind,
             "sessions": sessions.len(),
             "policy": {
                 "block_private_networks": cfg.block_private_networks,
@@ -355,10 +381,7 @@ impl KovaxServer {
 impl ServerHandler for KovaxServer {
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
-            .with_server_info(Implementation::new(
-                "kovax-mcp",
-                env!("CARGO_PKG_VERSION"),
-            ))
+            .with_server_info(Implementation::new("kovax-mcp", env!("CARGO_PKG_VERSION")))
             .with_instructions(
                 "Kovax is an agent-native browser runtime. \
                  Prefer snapshot → click/fill by ref. \

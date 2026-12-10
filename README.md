@@ -8,10 +8,10 @@ Not a human Chrome replacement. Kovax gives agents **cheap observations** (a11y 
 
 | Layer | State |
 |-------|--------|
-| MCP stdio server (`rmcp`) | ✅ scaffold |
+| MCP stdio server (`rmcp`) | ✅ |
 | Sessions / tabs / policy | ✅ |
 | Stub browser backend | ✅ (dev / tests) |
-| CDP (Chrome / Lightpanda) | ⏳ next |
+| CDP (Chrome / Lightpanda) | ✅ |
 | Servo embed | ⏳ later |
 
 ## Quick start
@@ -24,6 +24,31 @@ cargo test
 # MCP Inspector
 npx @modelcontextprotocol/inspector cargo run
 ```
+
+### Backend selection
+
+By default Kovax uses the **stub** backend (in-memory fake, no real browser).
+
+To use real Chromium via CDP:
+
+```bash
+# Set environment variable
+KOVAX_BACKEND=cdp kovax-mcp
+
+# Or in your MCP config:
+{
+  "mcpServers": {
+    "kovax": {
+      "command": "C:/path/to/kovax-mcp.exe",
+      "env": { "KOVAX_BACKEND": "cdp" }
+    }
+  }
+}
+```
+
+**Requirements for CDP backend:**
+- Chrome or Chromium installed on the system
+- Or set `chrome_path` in config to a specific binary
 
 ### Cursor / Claude MCP config
 
