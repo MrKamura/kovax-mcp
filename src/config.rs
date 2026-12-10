@@ -190,8 +190,7 @@ impl AppConfig {
 
     /// Resolve HTTP bind address: env var overrides config file.
     pub fn resolve_bind(&self) -> String {
-        std::env::var("KOVAX_BIND")
-            .unwrap_or_else(|_| self.transport.bind.clone())
+        std::env::var("KOVAX_BIND").unwrap_or_else(|_| self.transport.bind.clone())
     }
 
     /// Build `CdpConfig` from the config file.

@@ -1,7 +1,12 @@
 use anyhow::Result;
 use kovax_mcp::{AppConfig, KovaxServer};
 use rmcp::{
-    transport::{stdio, streamable_http_server::{StreamableHttpServerConfig, StreamableHttpService, session::local::LocalSessionManager}},
+    transport::{
+        stdio,
+        streamable_http_server::{
+            session::local::LocalSessionManager, StreamableHttpServerConfig, StreamableHttpService,
+        },
+    },
     ServiceExt,
 };
 use tracing_subscriber::EnvFilter;

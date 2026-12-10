@@ -6,7 +6,9 @@ use kovax_mcp::policy::{PolicyConfig, PolicyGuard};
 fn https_public_allowed() {
     let guard = PolicyGuard::new(PolicyConfig::default());
     assert!(guard.check_navigation("https://example.com").is_ok());
-    assert!(guard.check_navigation("https://api.github.com/repos").is_ok());
+    assert!(guard
+        .check_navigation("https://api.github.com/repos")
+        .is_ok());
     assert!(guard
         .check_navigation("https://docs.rs/chromiumoxide/latest/chromiumoxide/")
         .is_ok());
@@ -39,7 +41,9 @@ fn other_schemes_blocked() {
     let guard = PolicyGuard::new(PolicyConfig::default());
     assert!(guard.check_navigation("ftp://example.com").is_err());
     assert!(guard.check_navigation("javascript:alert(1)").is_err());
-    assert!(guard.check_navigation("data:text/html,<h1>hi</h1>").is_err());
+    assert!(guard
+        .check_navigation("data:text/html,<h1>hi</h1>")
+        .is_err());
 }
 
 #[test]
@@ -92,7 +96,9 @@ fn allowlist_wildcard() {
     let guard = PolicyGuard::new(cfg);
     assert!(guard.check_navigation("https://github.com").is_ok());
     assert!(guard.check_navigation("https://api.github.com").is_ok());
-    assert!(guard.check_navigation("https://raw.githubusercontent.com").is_ok());
+    assert!(guard
+        .check_navigation("https://raw.githubusercontent.com")
+        .is_ok());
     assert!(guard.check_navigation("https://evil.com").is_err());
     assert!(guard.check_navigation("https://notgithub.com").is_err());
 }
