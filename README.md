@@ -1,0 +1,74 @@
+# Kovax MCP
+
+Agent-native browser runtime for AI agents — exposed over [MCP](https://modelcontextprotocol.io).
+
+Not a human Chrome replacement. Kovax gives agents **cheap observations** (a11y tree / markdown), **stable element refs**, and **hard policy defaults** (no private hosts, no `file://`, no JS eval by default).
+
+## Status
+
+| Layer | State |
+|-------|--------|
+| MCP stdio server (`rmcp`) | ✅ scaffold |
+| Sessions / tabs / policy | ✅ |
+| Stub browser backend | ✅ (dev / tests) |
+| CDP (Chrome / Lightpanda) | ⏳ next |
+| Servo embed | ⏳ later |
+
+## Quick start
+
+```bash
+# requires Rust stable
+cargo build --release
+cargo test
+
+# MCP Inspector
+npx @modelcontextprotocol/inspector cargo run
+```
+
+### Cursor / Claude MCP config
+
+```json
+{
+  "mcpServers": {
+    "kovax": {
+      "command": "C:/Users/Nakamura/Desktop/Projects/kovax-mcp/target/release/kovax-mcp.exe"
+    }
+  }
+}
+```
+
+## Tools
+
+| Tool | What it does |
+|------|----------------|
+| `session_new` / `session_list` / `session_close` | Isolated browsing sessions |
+| `goto` | Navigate (policy-checked) |
+| `snapshot` | Accessibility tree with `ref`s |
+| `markdown` | Token-cheap page extract |
+| `click` / `fill` | Act by `ref` |
+| `tabs` / `tab_focus` | Tab management |
+| `status` | Backend + policy summary |
+
+Typical agent loop: `goto` → `snapshot` → `click`/`fill` → `markdown`.
+
+## Architecture
+
+See [`docs/architecture.md`](docs/architecture.md).
+
+```
+Agent ──MCP──► kovax-mcp ──► PolicyGuard ──► BrowserBackend
+                                   │              │
+                              SessionStore    Stub → CDP → Servo
+```
+
+## Policy defaults
+
+- HTTPS only (`allow_http = false`)
+- Private / loopback hosts blocked
+- `file://` blocked
+- `evaluate_js` not exposed
+- Session / tab caps (`config/default.toml`)
+
+## License
+
+MIT

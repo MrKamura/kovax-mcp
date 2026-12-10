@@ -1,0 +1,4 @@
+[toolchain]
+channel = "stable"
+# Prefer MSVC when Windows SDK is installed; this machine currently builds with GNU/MinGW.
+target = "x86_64-pc-windows-gnu"

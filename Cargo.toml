@@ -1,0 +1,37 @@
+[package]
+name = "kovax-mcp"
+version = "0.1.0"
+edition = "2021"
+description = "Agent-native browser runtime exposed over MCP"
+license = "MIT"
+authors = ["Kovax"]
+readme = "README.md"
+repository = ""
+keywords = ["mcp", "browser", "agent", "ai", "automation"]
+categories = ["command-line-utilities", "web-programming"]
+
+[[bin]]
+name = "kovax-mcp"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+async-trait = "0.1"
+rmcp = { version = "3.13.0", features = ["server", "transport-io"] }
+schemars = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "io-util", "io-std"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+url = "2"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

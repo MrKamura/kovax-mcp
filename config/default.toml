@@ -1,0 +1,21 @@
+# Kovax MCP — default policy for agent browsing
+
+[policy]
+# Empty allowlist = all https hosts permitted (still blocks private/loopback by default)
+allow_hosts = []
+block_private_networks = true
+allow_http = false
+allow_file = false
+allow_evaluate_js = false
+max_tabs_per_session = 8
+max_sessions = 16
+navigation_timeout_ms = 30000
+
+[observation]
+# Default snapshot format returned to agents
+default_format = "a11y" # a11y | markdown | both
+max_snapshot_chars = 48000
+
+[backend]
+# stub | cdp | servo  (only stub is implemented in 0.1)
+kind = "stub"
