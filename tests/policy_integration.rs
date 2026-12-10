@@ -96,9 +96,11 @@ fn allowlist_wildcard() {
     let guard = PolicyGuard::new(cfg);
     assert!(guard.check_navigation("https://github.com").is_ok());
     assert!(guard.check_navigation("https://api.github.com").is_ok());
+    assert!(guard.check_navigation("https://docs.github.com").is_ok());
+    // raw.githubusercontent.com is a different domain, should NOT match *.github.com
     assert!(guard
         .check_navigation("https://raw.githubusercontent.com")
-        .is_ok());
+        .is_err());
     assert!(guard.check_navigation("https://evil.com").is_err());
     assert!(guard.check_navigation("https://notgithub.com").is_err());
 }
