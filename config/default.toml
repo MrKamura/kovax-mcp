@@ -27,7 +27,8 @@ kind = "cdp"
 [backend.cdp]
 # Chrome executable path (auto-detect if empty)
 chrome_path = ""
-# Launch headless (recommended for agent use)
+# Launch headless (true = no window, false = show browser)
+# Set KOVAX_HEADLESS=false env var to override
 headless = true
 # Additional Chrome args
 args = ["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu"]

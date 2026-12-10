@@ -193,6 +193,15 @@ impl AppConfig {
         std::env::var("KOVAX_BIND").unwrap_or_else(|_| self.transport.bind.clone())
     }
 
+    /// Resolve headless mode: env var overrides config file.
+    /// Set KOVAX_HEADLESS=false to show browser window.
+    pub fn resolve_headless(&self) -> bool {
+        std::env::var("KOVAX_HEADLESS")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(self.backend.cdp.headless)
+    }
+
     /// Build `CdpConfig` from the config file.
     pub fn to_cdp_config(&self) -> CdpConfig {
         CdpConfig {
@@ -201,7 +210,7 @@ impl AppConfig {
             } else {
                 Some(self.backend.cdp.chrome_path.clone())
             },
-            headless: self.backend.cdp.headless,
+            headless: self.resolve_headless(),
             args: self.backend.cdp.args.clone(),
             navigation_timeout_ms: self.policy.navigation_timeout_ms,
         }

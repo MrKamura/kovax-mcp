@@ -73,6 +73,32 @@ KOVAX_BACKEND=stub kovax-mcp
 - Chrome or Chromium installed on the system
 - Or set `chrome_path` in config to a specific binary
 
+### Visual browser mode
+
+By default Kovax runs Chrome in headless mode (no visible window). To show the browser:
+
+```bash
+# Set environment variable
+KOVAX_HEADLESS=false kovax-mcp
+
+# Or in your MCP config:
+{
+  "context_servers": {
+    "kovax": {
+      "command": "path/to/kovax-mcp.exe",
+      "env": {
+        "KOVAX_HEADLESS": "false"
+      }
+    }
+  }
+}
+```
+
+This is useful for:
+- Debugging agent interactions
+- Demos and screenshots
+- Watching what the agent is doing
+
 ### Zed config
 
 Add to your `~/.config/zed/settings.json` (or `%APPDATA%\zed\settings.json` on Windows):
