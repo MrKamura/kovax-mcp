@@ -1,0 +1,16 @@
+version: "3.8"
+services:
+  kovax:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - KOVAX_BACKEND=cdp
+      - KOVAX_TRANSPORT=http
+      - KOVAX_PORT=3000
+      - KOVAX_BIND=0.0.0.0
+      - RUST_LOG=info
+    restart: unless-stopped
+    # For local config override:
+    # volumes:
+    #   - ./config/default.toml:/app/config/default.toml:ro

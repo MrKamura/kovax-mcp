@@ -20,13 +20,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **CI** — GitHub Actions: check + test + clippy + fmt on Linux/Windows/macOS, release builds on master
 - **`base64` dependency** — for encoding screenshot PNGs in MCP image content blocks
 - **`toml` dependency** — for config file parsing
+- **Streamable HTTP transport** — `KOVAX_TRANSPORT=http` serves MCP over HTTP at `/mcp`
+- **Docker deployment** — multi-stage Dockerfile with Chromium, docker-compose.yml
+- **Python SDK** — `sdk/python/` with async client for Kovax MCP tools
+- **Deployment guide** — `docs/deployment.md` with stdio/HTTP/Docker instructions
 
 ### Changed
 
 - `BrowserBackend` trait now includes `screenshot()` method
 - `main.rs` uses `AppConfig::load()` instead of hardcoded `PolicyConfig::default()`
 - `status` tool detects actual backend kind from session instead of hardcoded "stub"
-- Server instructions updated to reflect CDP availability
+- Server instructions updated (removed "no real Chromium yet" caveat)
 
 ### Fixed
 

@@ -31,3 +31,11 @@ chrome_path = ""
 headless = true
 # Additional Chrome args
 args = ["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu"]
+
+[transport]
+# stdio | http
+kind = "stdio"
+# Port for HTTP transport
+port = 3000
+# Bind address for HTTP transport
+bind = "0.0.0.0"

@@ -12,6 +12,7 @@ pub struct AppConfig {
     pub policy: PolicySection,
     pub observation: ObservationSection,
     pub backend: BackendSection,
+    pub transport: TransportSection,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -96,6 +97,24 @@ impl Default for CdpSection {
     }
 }
 
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default)]
+pub struct TransportSection {
+    pub kind: String,
+    pub port: u16,
+    pub bind: String,
+}
+
+impl Default for TransportSection {
+    fn default() -> Self {
+        Self {
+            kind: "stdio".into(),
+            port: 3000,
+            bind: "0.0.0.0".into(),
+        }
+    }
+}
+
 impl AppConfig {
     /// Load config from a TOML file, falling back to defaults for missing fields.
     ///
@@ -154,6 +173,27 @@ impl AppConfig {
             .to_lowercase()
     }
 
+    /// Resolve transport kind: env var overrides config file.
+    pub fn resolve_transport_kind(&self) -> String {
+        std::env::var("KOVAX_TRANSPORT")
+            .unwrap_or_else(|_| self.transport.kind.clone())
+            .to_lowercase()
+    }
+
+    /// Resolve HTTP port: env var overrides config file.
+    pub fn resolve_port(&self) -> u16 {
+        std::env::var("KOVAX_PORT")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(self.transport.port)
+    }
+
+    /// Resolve HTTP bind address: env var overrides config file.
+    pub fn resolve_bind(&self) -> String {
+        std::env::var("KOVAX_BIND")
+            .unwrap_or_else(|_| self.transport.bind.clone())
+    }
+
     /// Build `CdpConfig` from the config file.
     pub fn to_cdp_config(&self) -> CdpConfig {
         CdpConfig {
@@ -175,6 +215,7 @@ impl Default for AppConfig {
             policy: PolicySection::default(),
             observation: ObservationSection::default(),
             backend: BackendSection::default(),
+            transport: TransportSection::default(),
         }
     }
 }

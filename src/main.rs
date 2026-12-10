@@ -1,6 +1,9 @@
 use anyhow::Result;
 use kovax_mcp::{AppConfig, KovaxServer};
-use rmcp::{transport::stdio, ServiceExt};
+use rmcp::{
+    transport::{stdio, streamable_http_server::{StreamableHttpServerConfig, StreamableHttpService, session::local::LocalSessionManager}},
+    ServiceExt,
+};
 use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
@@ -33,10 +36,41 @@ async fn main() -> Result<()> {
         }
     };
 
-    let service = server.serve(stdio()).await.inspect_err(|err| {
-        tracing::error!("failed to serve MCP: {err:?}");
-    })?;
+    let transport_kind = config.resolve_transport_kind();
 
-    service.waiting().await?;
+    match transport_kind.as_str() {
+        "http" => {
+            let port = config.resolve_port();
+            let bind = config.resolve_bind();
+            tracing::info!("transport: streamable HTTP on {bind}:{port}");
+
+            let ct = tokio_util::sync::CancellationToken::new();
+            let server_clone = server.clone();
+
+            let service = StreamableHttpService::new(
+                move || Ok(server_clone.clone()),
+                LocalSessionManager::default().into(),
+                StreamableHttpServerConfig::default().with_cancellation_token(ct.child_token()),
+            );
+
+            let router = axum::Router::new().route_service("/mcp", service);
+            let listener = tokio::net::TcpListener::bind(format!("{bind}:{port}")).await?;
+
+            axum::serve(listener, router)
+                .with_graceful_shutdown(async move {
+                    tokio::signal::ctrl_c().await.ok();
+                    ct.cancel();
+                })
+                .await?;
+        }
+        _ => {
+            tracing::info!("transport: stdio");
+            let service = server.serve(stdio()).await.inspect_err(|err| {
+                tracing::error!("failed to serve MCP: {err:?}");
+            })?;
+            service.waiting().await?;
+        }
+    }
+
     Ok(())
 }

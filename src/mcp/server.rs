@@ -419,8 +419,7 @@ impl ServerHandler for KovaxServer {
                 "Kovax is an agent-native browser runtime. \
                  Prefer snapshot → click/fill by ref. \
                  Use session_new for isolated tasks. \
-                 JS eval and private hosts are blocked by default. \
-                 Current backend is stub (no real Chromium yet).",
+                 JS eval and private hosts are blocked by default.",
             )
     }
 }
