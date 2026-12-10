@@ -7,8 +7,9 @@ use super::{A11yNode, BackendKind, BrowserBackend, NavigateResult, Snapshot, Tab
 use crate::error::{KovaxError, Result};
 use async_trait::async_trait;
 use chromiumoxide::browser::{Browser, BrowserConfig};
+use chromiumoxide::cdp::browser_protocol::page::CaptureScreenshotFormat;
 use chromiumoxide::cdp::js_protocol::runtime::EvaluateParams;
-use chromiumoxide::page::Page;
+use chromiumoxide::page::{Page, ScreenshotParams};
 use futures::StreamExt;
 use std::collections::HashMap;
 
@@ -25,6 +26,8 @@ pub struct CdpConfig {
     pub headless: bool,
     /// Additional Chrome args.
     pub args: Vec<String>,
+    /// Navigation timeout in milliseconds (default 30s).
+    pub navigation_timeout_ms: u64,
 }
 
 impl Default for CdpConfig {
@@ -37,6 +40,7 @@ impl Default for CdpConfig {
                 "--disable-dev-shm-usage".into(),
                 "--disable-gpu".into(),
             ],
+            navigation_timeout_ms: 30_000,
         }
     }
 }
@@ -60,8 +64,10 @@ struct A11yElement {
 /// CDP backend — one Chrome process shared across all sessions.
 pub struct CdpBackend {
     browser: Arc<Mutex<Option<Browser>>>,
-    _handler_task: Option<tokio::task::JoinHandle<()>>,
+    handler_task: Option<tokio::task::JoinHandle<()>>,
+    shutdown_tx: Option<oneshot::Sender<()>>,
     pages: Mutex<HashMap<String, PageHandle>>,
+    navigation_timeout_ms: u64,
 }
 
 impl CdpBackend {
@@ -95,9 +101,13 @@ impl CdpBackend {
         let handler_task = tokio::spawn(async move {
             loop {
                 tokio::select! {
-                    _ = &mut shutdown_rx => break,
+                    _ = &mut shutdown_rx => {
+                        tracing::info!("CDP handler shutting down");
+                        break;
+                    }
                     event = handler.next() => {
                         if event.is_none() {
+                            tracing::warn!("CDP handler stream ended");
                             break;
                         }
                     }
@@ -105,14 +115,14 @@ impl CdpBackend {
             }
         });
 
-        // We leak the shutdown sender intentionally — the handler task runs
-        // for the lifetime of the process. On drop we abort the task.
-        std::mem::forget(shutdown_tx);
+        let nav_timeout = config.navigation_timeout_ms;
 
         Ok(Self {
             browser: Arc::new(Mutex::new(Some(browser))),
-            _handler_task: Some(handler_task),
+            handler_task: Some(handler_task),
+            shutdown_tx: Some(shutdown_tx),
             pages: Mutex::new(HashMap::new()),
+            navigation_timeout_ms: nav_timeout,
         })
     }
 
@@ -226,15 +236,28 @@ impl BrowserBackend for CdpBackend {
             .ok_or_else(|| KovaxError::TabNotFound(tab_id.into()))?;
 
         let page = &handle.page;
+        let timeout = std::time::Duration::from_millis(self.navigation_timeout_ms);
 
-        // Navigate using goto
-        page.goto(url)
+        // Navigate with timeout
+        tokio::time::timeout(timeout, page.goto(url))
             .await
+            .map_err(|_| {
+                KovaxError::Navigation(format!(
+                    "navigation timed out after {}ms",
+                    self.navigation_timeout_ms
+                ))
+            })?
             .map_err(|e| KovaxError::Navigation(format!("navigation failed: {e}")))?;
 
-        // Wait for load to complete
-        page.wait_for_navigation()
+        // Wait for load with timeout
+        tokio::time::timeout(timeout, page.wait_for_navigation())
             .await
+            .map_err(|_| {
+                KovaxError::Navigation(format!(
+                    "navigation wait timed out after {}ms",
+                    self.navigation_timeout_ms
+                ))
+            })?
             .map_err(|e| KovaxError::Navigation(format!("navigation wait failed: {e}")))?;
 
         // Get title
@@ -487,11 +510,33 @@ impl BrowserBackend for CdpBackend {
             active: true,
         })
     }
+
+    async fn screenshot(&self, tab_id: &str) -> Result<Vec<u8>> {
+        let pages = self.pages.lock().await;
+        let handle = pages
+            .get(tab_id)
+            .ok_or_else(|| KovaxError::TabNotFound(tab_id.into()))?;
+
+        let params = ScreenshotParams::builder()
+            .format(CaptureScreenshotFormat::Png)
+            .build();
+
+        handle
+            .page
+            .screenshot(params)
+            .await
+            .map_err(|e| KovaxError::Backend(format!("screenshot failed: {e}")))
+    }
 }
 
 impl Drop for CdpBackend {
     fn drop(&mut self) {
-        if let Some(handle) = self._handler_task.take() {
+        // Signal the handler task to shut down gracefully.
+        if let Some(tx) = self.shutdown_tx.take() {
+            let _ = tx.send(());
+        }
+        // Give the task a moment, then abort if still running.
+        if let Some(handle) = self.handler_task.take() {
             handle.abort();
         }
     }

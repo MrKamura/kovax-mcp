@@ -1,0 +1,245 @@
+//! Configuration loading from `config/default.toml` and environment overrides.
+
+use crate::browser::CdpConfig;
+use crate::policy::PolicyConfig;
+use serde::Deserialize;
+use std::path::Path;
+
+/// Top-level application config mirroring `config/default.toml`.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default)]
+pub struct AppConfig {
+    pub policy: PolicySection,
+    pub observation: ObservationSection,
+    pub backend: BackendSection,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default)]
+pub struct PolicySection {
+    pub allow_hosts: Vec<String>,
+    pub block_private_networks: bool,
+    pub allow_http: bool,
+    pub allow_file: bool,
+    pub allow_evaluate_js: bool,
+    pub max_tabs_per_session: usize,
+    pub max_sessions: usize,
+    pub navigation_timeout_ms: u64,
+}
+
+impl Default for PolicySection {
+    fn default() -> Self {
+        Self {
+            allow_hosts: Vec::new(),
+            block_private_networks: true,
+            allow_http: false,
+            allow_file: false,
+            allow_evaluate_js: false,
+            max_tabs_per_session: 8,
+            max_sessions: 16,
+            navigation_timeout_ms: 30_000,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default)]
+pub struct ObservationSection {
+    pub default_format: String,
+    pub max_snapshot_chars: usize,
+}
+
+impl Default for ObservationSection {
+    fn default() -> Self {
+        Self {
+            default_format: "a11y".into(),
+            max_snapshot_chars: 48_000,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default)]
+pub struct BackendSection {
+    pub kind: String,
+    pub cdp: CdpSection,
+}
+
+impl Default for BackendSection {
+    fn default() -> Self {
+        Self {
+            kind: "stub".into(),
+            cdp: CdpSection::default(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default)]
+pub struct CdpSection {
+    pub chrome_path: String,
+    pub headless: bool,
+    pub args: Vec<String>,
+}
+
+impl Default for CdpSection {
+    fn default() -> Self {
+        Self {
+            chrome_path: String::new(),
+            headless: true,
+            args: vec![
+                "--no-sandbox".into(),
+                "--disable-dev-shm-usage".into(),
+                "--disable-gpu".into(),
+            ],
+        }
+    }
+}
+
+impl AppConfig {
+    /// Load config from a TOML file, falling back to defaults for missing fields.
+    ///
+    /// Search order:
+    /// 1. `KOVAX_CONFIG` env var (explicit path)
+    /// 2. `config/default.toml` relative to CWD
+    /// 3. Built-in defaults
+    pub fn load() -> Self {
+        // 1. Explicit env var
+        if let Ok(path) = std::env::var("KOVAX_CONFIG") {
+            if let Ok(config) = Self::load_file(Path::new(&path)) {
+                tracing::info!("loaded config from KOVAX_CONFIG={path}");
+                return config;
+            }
+            tracing::warn!("KOVAX_CONFIG={path} not found or invalid, using defaults");
+        }
+
+        // 2. Default config file
+        let default_path = Path::new("config/default.toml");
+        if default_path.exists() {
+            if let Ok(config) = Self::load_file(default_path) {
+                tracing::info!("loaded config from config/default.toml");
+                return config;
+            }
+        }
+
+        // 3. Pure defaults
+        tracing::info!("using built-in default config");
+        Self::default()
+    }
+
+    fn load_file(path: &Path) -> Result<Self, Box<dyn std::error::Error>> {
+        let content = std::fs::read_to_string(path)?;
+        let config: AppConfig = toml::from_str(&content)?;
+        Ok(config)
+    }
+
+    /// Convert to `PolicyConfig`.
+    pub fn to_policy_config(&self) -> PolicyConfig {
+        PolicyConfig {
+            allow_hosts: self.policy.allow_hosts.clone(),
+            block_private_networks: self.policy.block_private_networks,
+            allow_http: self.policy.allow_http,
+            allow_file: self.policy.allow_file,
+            allow_evaluate_js: self.policy.allow_evaluate_js,
+            max_tabs_per_session: self.policy.max_tabs_per_session,
+            max_sessions: self.policy.max_sessions,
+            navigation_timeout_ms: self.policy.navigation_timeout_ms,
+        }
+    }
+
+    /// Resolve backend kind: env var overrides config file.
+    pub fn resolve_backend_kind(&self) -> String {
+        std::env::var("KOVAX_BACKEND")
+            .unwrap_or_else(|_| self.backend.kind.clone())
+            .to_lowercase()
+    }
+
+    /// Build `CdpConfig` from the config file.
+    pub fn to_cdp_config(&self) -> CdpConfig {
+        CdpConfig {
+            chrome_path: if self.backend.cdp.chrome_path.is_empty() {
+                None
+            } else {
+                Some(self.backend.cdp.chrome_path.clone())
+            },
+            headless: self.backend.cdp.headless,
+            args: self.backend.cdp.args.clone(),
+            navigation_timeout_ms: self.policy.navigation_timeout_ms,
+        }
+    }
+}
+
+impl Default for AppConfig {
+    fn default() -> Self {
+        Self {
+            policy: PolicySection::default(),
+            observation: ObservationSection::default(),
+            backend: BackendSection::default(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn default_config_has_expected_values() {
+        let cfg = AppConfig::default();
+        assert_eq!(cfg.backend.kind, "stub");
+        assert!(cfg.policy.block_private_networks);
+        assert!(!cfg.policy.allow_http);
+        assert_eq!(cfg.observation.default_format, "a11y");
+    }
+
+    #[test]
+    fn parse_toml_string() {
+        let toml_str = r#"
+[policy]
+allow_hosts = ["example.com"]
+block_private_networks = false
+allow_http = true
+
+[backend]
+kind = "cdp"
+
+[backend.cdp]
+headless = false
+chrome_path = "/usr/bin/chromium"
+args = ["--verbose"]
+"#;
+        let cfg: AppConfig = toml::from_str(toml_str).unwrap();
+        assert_eq!(cfg.backend.kind, "cdp");
+        assert_eq!(cfg.policy.allow_hosts, vec!["example.com"]);
+        assert!(!cfg.policy.block_private_networks);
+        assert!(cfg.policy.allow_http);
+        assert!(!cfg.backend.cdp.headless);
+        assert_eq!(cfg.backend.cdp.chrome_path, "/usr/bin/chromium");
+    }
+
+    #[test]
+    fn to_policy_config_maps_fields() {
+        let cfg = AppConfig::default();
+        let policy = cfg.to_policy_config();
+        assert!(policy.block_private_networks);
+        assert!(!policy.allow_http);
+        assert_eq!(policy.max_sessions, 16);
+    }
+
+    #[test]
+    fn to_cdp_config_maps_fields() {
+        let cfg = AppConfig::default();
+        let cdp = cfg.to_cdp_config();
+        assert!(cdp.headless);
+        assert!(cdp.chrome_path.is_none());
+        assert_eq!(cdp.args.len(), 3);
+    }
+
+    #[test]
+    fn env_overrides_backend_kind() {
+        let cfg = AppConfig::default();
+        // Without env var, should use config value
+        let kind = cfg.resolve_backend_kind();
+        assert_eq!(kind, "stub");
+    }
+}

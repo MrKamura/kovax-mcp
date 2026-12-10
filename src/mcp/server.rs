@@ -14,6 +14,11 @@ fn tool_err(err: KovaxError) -> CallToolResult {
     CallToolResult::error(vec![ContentBlock::text(err.to_mcp_message())])
 }
 
+fn base64_encode(data: &[u8]) -> String {
+    use base64::Engine;
+    base64::engine::general_purpose::STANDARD.encode(data)
+}
+
 fn text_ok(text: impl Into<String>) -> CallToolResult {
     CallToolResult::success(vec![ContentBlock::text(text.into())])
 }
@@ -105,13 +110,17 @@ impl KovaxServer {
         }
     }
 
-    /// Create a server with CDP backend (real Chromium).
-    ///
-    /// Note: The CDP backend launches Chrome asynchronously. This method
-    /// should be called from within a tokio runtime context.
+    /// Create a server with CDP backend (real Chromium) using default config.
     pub async fn with_cdp(policy: PolicyConfig) -> Result<Self, KovaxError> {
+        Self::with_cdp_config(policy, crate::browser::CdpConfig::default()).await
+    }
+
+    /// Create a server with CDP backend using explicit config.
+    pub async fn with_cdp_config(
+        policy: PolicyConfig,
+        cdp_config: crate::browser::CdpConfig,
+    ) -> Result<Self, KovaxError> {
         let policy = Arc::new(PolicyGuard::new(policy));
-        let cdp_config = crate::browser::CdpConfig::default();
 
         // Launch browser once, share across all sessions
         let cdp_backend = crate::browser::CdpBackend::new(cdp_config).await?;
@@ -337,6 +346,30 @@ impl KovaxServer {
         };
         match self.store.set_active_tab(&session_id, &params.tab_id).await {
             Ok(info) => json_ok(&info),
+            Err(err) => Ok(tool_err(err)),
+        }
+    }
+
+    #[tool(description = "Capture a PNG screenshot of the current page")]
+    async fn screenshot(
+        &self,
+        Parameters(params): Parameters<SessionOptionalParams>,
+    ) -> Result<CallToolResult, McpError> {
+        let session_id = match self.resolve_session(params.session_id).await {
+            Ok(id) => id,
+            Err(result) => return Ok(result),
+        };
+        let (backend, tab_id) = match self.store.require_active_tab(&session_id).await {
+            Ok(v) => v,
+            Err(err) => return Ok(tool_err(err)),
+        };
+        match backend.screenshot(&tab_id).await {
+            Ok(png_bytes) => {
+                let b64 = base64_encode(&png_bytes);
+                Ok(CallToolResult::success(vec![ContentBlock::Image(
+                    ImageContent::new(b64, "image/png"),
+                )]))
+            }
             Err(err) => Ok(tool_err(err)),
         }
     }

@@ -1,5 +1,5 @@
 use anyhow::Result;
-use kovax_mcp::{KovaxServer, PolicyConfig};
+use kovax_mcp::{AppConfig, KovaxServer};
 use rmcp::{transport::stdio, ServiceExt};
 use tracing_subscriber::EnvFilter;
 
@@ -14,18 +14,18 @@ async fn main() -> Result<()> {
 
     tracing::info!("starting kovax-mcp {}", env!("CARGO_PKG_VERSION"));
 
-    let policy = PolicyConfig::default();
+    // Load config: KOVAX_CONFIG env → config/default.toml → built-in defaults.
+    let config = AppConfig::load();
+    let policy = config.to_policy_config();
+    let backend_kind = config.resolve_backend_kind();
 
-    // Backend selection: set KOVAX_BACKEND=cdp to use real Chromium,
-    // or leave unset / KOVAX_BACKEND=stub for the in-memory stub.
-    let backend_kind = std::env::var("KOVAX_BACKEND")
-        .unwrap_or_else(|_| "stub".into())
-        .to_lowercase();
+    tracing::info!("backend kind: {backend_kind}");
 
     let server = match backend_kind.as_str() {
         "cdp" => {
             tracing::info!("using CDP backend (real Chromium)");
-            KovaxServer::with_cdp(policy).await?
+            let cdp_config = config.to_cdp_config();
+            KovaxServer::with_cdp_config(policy, cdp_config).await?
         }
         _ => {
             tracing::info!("using stub backend");

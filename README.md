@@ -71,6 +71,7 @@ KOVAX_BACKEND=cdp kovax-mcp
 | `snapshot` | Accessibility tree with `ref`s |
 | `markdown` | Token-cheap page extract |
 | `click` / `fill` | Act by `ref` |
+| `screenshot` | Capture PNG of current page |
 | `tabs` / `tab_focus` | Tab management |
 | `status` | Backend + policy summary |
 
@@ -86,12 +87,22 @@ Agent ──MCP──► kovax-mcp ──► PolicyGuard ──► BrowserBacken
                               SessionStore    Stub → CDP → Servo
 ```
 
+## Configuration
+
+Config is loaded from `config/default.toml` at startup. Override with `KOVAX_CONFIG=/path/to/config.toml`.
+
+Environment variables:
+- `KOVAX_BACKEND` — `stub` or `cdp` (overrides config file)
+- `KOVAX_CONFIG` — path to config file
+- `RUST_LOG` — tracing level (e.g. `info`, `debug`)
+
 ## Policy defaults
 
 - HTTPS only (`allow_http = false`)
 - Private / loopback hosts blocked
 - `file://` blocked
 - `evaluate_js` not exposed
+- Navigation timeout: 30s
 - Session / tab caps (`config/default.toml`)
 
 ## License

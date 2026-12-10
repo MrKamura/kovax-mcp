@@ -77,6 +77,9 @@ pub trait BrowserBackend: Send + Sync {
     async fn list_tabs(&self) -> Result<Vec<TabInfo>>;
 
     async fn focus_tab(&self, tab_id: &str) -> Result<TabInfo>;
+
+    /// Capture a PNG screenshot of the tab. Returns raw bytes.
+    async fn screenshot(&self, tab_id: &str) -> Result<Vec<u8>>;
 }
 
 pub fn format_a11y_tree(node: &A11yNode, depth: usize) -> String {

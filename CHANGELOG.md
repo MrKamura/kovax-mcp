@@ -1,0 +1,46 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- **CDP backend** (`src/browser/cdp.rs`) — drives real Chrome/Chromium via Chrome DevTools Protocol using `chromiumoxide` 0.9
+- **`screenshot` MCP tool** — captures PNG screenshot of the current page (both stub and CDP backends)
+- **Config loading** (`src/config.rs`) — loads `config/default.toml` at startup, with `KOVAX_CONFIG` env var override
+- **Navigation timeout** — configurable via `policy.navigation_timeout_ms` (default 30s), prevents hangs on slow pages
+- **Graceful Chrome shutdown** — `CdpBackend::drop()` signals the handler task before aborting
+- **`KovaxServer::with_cdp_config()`** — accept explicit `CdpConfig` instead of defaults
+- **Backend selection** via `KOVAX_BACKEND` env var (`stub` | `cdp`)
+- **Integration tests** — stub backend (11 tests), session store (7 tests), policy (14 tests)
+- **CI** — GitHub Actions: check + test + clippy + fmt on Linux/Windows/macOS, release builds on master
+- **`base64` dependency** — for encoding screenshot PNGs in MCP image content blocks
+- **`toml` dependency** — for config file parsing
+
+### Changed
+
+- `BrowserBackend` trait now includes `screenshot()` method
+- `main.rs` uses `AppConfig::load()` instead of hardcoded `PolicyConfig::default()`
+- `status` tool detects actual backend kind from session instead of hardcoded "stub"
+- Server instructions updated to reflect CDP availability
+
+### Fixed
+
+- `rust-toolchain.toml` — removed conflicting target override that broke MSVC builds
+
+## [0.1.0] - 2026-12-11
+
+### Added
+
+- Initial scaffold: MCP stdio server via `rmcp` 3.13
+- `PolicyGuard` — URL scheme validation, private network blocking, host allowlist
+- `SessionStore` — multi-session with isolated backends
+- `StubBackend` — in-memory fake browser for dev/tests
+- MCP tools: `session_new`, `session_list`, `session_close`, `goto`, `snapshot`, `markdown`, `click`, `fill`, `tabs`, `tab_focus`, `status`
+- A11y tree formatting with stable `ref` IDs
+- `config/default.toml` — policy, observation, and backend configuration
+- Architecture documentation
