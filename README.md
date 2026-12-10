@@ -16,6 +16,20 @@ Not a human Chrome replacement. Kovax gives agents **cheap observations** (a11y 
 
 ## Quick start
 
+### Option 1: Download pre-built binary (recommended)
+
+1. Go to [Actions](https://github.com/MrKamura/kovax-mcp/actions)
+2. Wait for the latest workflow to complete
+3. Download artifacts from the workflow run
+4. Extract and add to your PATH
+
+Or use the download script:
+```bash
+./scripts/download-ci-build.sh
+```
+
+### Option 2: Build from source
+
 ```bash
 # requires Rust stable
 cargo build --release
@@ -23,6 +37,13 @@ cargo test
 
 # MCP Inspector
 npx @modelcontextprotocol/inspector cargo run
+```
+
+### Option 3: Docker
+
+```bash
+docker build -t kovax-mcp .
+docker run -p 3000:3000 kovax-mcp
 ```
 
 ### Backend selection
@@ -50,13 +71,32 @@ KOVAX_BACKEND=cdp kovax-mcp
 - Chrome or Chromium installed on the system
 - Or set `chrome_path` in config to a specific binary
 
+### Zed config
+
+Add to your `~/.config/zed/settings.json` (or `%APPDATA%\zed\settings.json` on Windows):
+
+```json
+{
+  "context_servers": {
+    "kovax": {
+      "command": "path/to/kovax-mcp.exe",
+      "env": {
+        "KOVAX_BACKEND": "stub"
+      }
+    }
+  }
+}
+```
+
+See `examples/zed-settings.json` for a complete example.
+
 ### Cursor / Claude MCP config
 
 ```json
 {
   "mcpServers": {
     "kovax": {
-      "command": "C:/Users/Nakamura/Desktop/Projects/kovax-mcp/target/release/kovax-mcp.exe"
+      "command": "path/to/kovax-mcp.exe"
     }
   }
 }
