@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-11
 
 ### Added
 
@@ -15,18 +15,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Navigation timeout** — configurable via `policy.navigation_timeout_ms` (default 30s), prevents hangs on slow pages
 - **Graceful Chrome shutdown** — `CdpBackend::drop()` signals the handler task before aborting
 - **`KovaxServer::with_cdp_config()`** — accept explicit `CdpConfig` instead of defaults
-- **Backend selection** via `KOVAX_BACKEND` env var (`stub` | `cdp`)
-- **Integration tests** — stub backend (11 tests), session store (7 tests), policy (14 tests)
-- **CI** — GitHub Actions: check + test + clippy + fmt on Linux/Windows/macOS, release builds on master
-- **`base64` dependency** — for encoding screenshot PNGs in MCP image content blocks
-- **`toml` dependency** — for config file parsing
-- **Streamable HTTP transport** — `KOVAX_TRANSPORT=http` serves MCP over HTTP at `/mcp`
+- **Backend selection** via `KOVAX_BACKEND` env var (`stub` | `cdp`), CDP is now the default
+- **Visual browser mode** — `KOVAX_HEADLESS=false` shows Chrome window for debugging/demos
+- **Streamable HTTP transport** — `KOVAX_TRANSPORT=http` serves MCP over HTTP at `/mcp` (axum + rmcp)
 - **Docker deployment** — multi-stage Dockerfile with Chromium, docker-compose.yml
-- **Python SDK** — `sdk/python/` with async client for Kovax MCP tools
+- **Python SDK** — `sdk/python/` with async `KovaxClient` for all MCP tools
 - **Deployment guide** — `docs/deployment.md` with stdio/HTTP/Docker instructions
+- **Integration tests** — stub backend (11 tests), session store (7 tests), policy (14 tests)
+- **CI** — GitHub Actions: check + test + clippy + fmt, release builds for Linux and Windows
+- **Zed config example** — `examples/zed-settings.json`
+- **CI download script** — `scripts/download-ci-build.sh`
 
 ### Changed
 
+- **Default backend** switched from `stub` to `cdp` (real Chromium)
+- **Default headless** — browser runs headless by default; opt-in visual mode via `KOVAX_HEADLESS=false`
 - `BrowserBackend` trait now includes `screenshot()` method
 - `main.rs` uses `AppConfig::load()` instead of hardcoded `PolicyConfig::default()`
 - `status` tool detects actual backend kind from session instead of hardcoded "stub"
@@ -35,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `rust-toolchain.toml` — removed conflicting target override that broke MSVC builds
+- Clippy: replaced manual `Default` impls with `#[derive(Default)]`
 
 ## [0.1.0] - 2026-12-11
 

@@ -1,9 +1,8 @@
 {
   "context_servers": {
     "kovax": {
-      "command": "C:/Users/Nakamura/Downloads/kovax-mcp-windows-x86_64/kovax-mcp.exe",
+      "command": "path/to/kovax-mcp",
       "env": {
-        "KOVAX_BACKEND": "stub",
         "RUST_LOG": "info"
       }
     }

@@ -9,19 +9,21 @@ Not a human Chrome replacement. Kovax gives agents **cheap observations** (a11y 
 | Layer | State |
 |-------|--------|
 | MCP stdio server (`rmcp`) | ✅ |
+| Streamable HTTP transport | ✅ |
 | Sessions / tabs / policy | ✅ |
 | Stub browser backend | ✅ (dev / tests) |
-| CDP (Chrome / Lightpanda) | ✅ |
+| CDP (Chrome / Chromium) | ✅ |
+| Python SDK | ✅ |
+| Docker deployment | ✅ |
 | Servo embed | ⏳ later |
 
 ## Quick start
 
 ### Option 1: Download pre-built binary (recommended)
 
-1. Go to [Actions](https://github.com/MrKamura/kovax-mcp/actions)
-2. Wait for the latest workflow to complete
-3. Download artifacts from the workflow run
-4. Extract and add to your PATH
+1. Go to [Releases](https://github.com/MrKamura/kovax-mcp/releases) or [Actions](https://github.com/MrKamura/kovax-mcp/actions)
+2. Download the binary for your OS
+3. Extract and add to your PATH
 
 Or use the download script:
 ```bash
@@ -34,9 +36,6 @@ Or use the download script:
 # requires Rust stable
 cargo build --release
 cargo test
-
-# MCP Inspector
-npx @modelcontextprotocol/inspector cargo run
 ```
 
 ### Option 3: Docker
@@ -46,7 +45,7 @@ docker build -t kovax-mcp .
 docker run -p 3000:3000 kovax-mcp
 ```
 
-### Backend selection
+## Backend selection
 
 By default Kovax uses the **CDP** backend (real Chromium via Chrome DevTools Protocol).
 
@@ -55,62 +54,45 @@ By default Kovax uses the **CDP** backend (real Chromium via Chrome DevTools Pro
 To use the stub backend (for testing without a real browser):
 
 ```bash
-# Set environment variable
 KOVAX_BACKEND=stub kovax-mcp
-
-# Or in your MCP config:
-{
-  "mcpServers": {
-    "kovax": {
-      "command": "C:/path/to/kovax-mcp.exe",
-      "env": { "KOVAX_BACKEND": "cdp" }
-    }
-  }
-}
 ```
 
-**Requirements for CDP backend:**
-- Chrome or Chromium installed on the system
-- Or set `chrome_path` in config to a specific binary
+## Visual browser mode
 
-### Visual browser mode
-
-By default Kovax runs Chrome in headless mode (no visible window). To show the browser:
+By default Kovax runs Chrome in **headless** mode (no visible window). To show the browser:
 
 ```bash
-# Set environment variable
 KOVAX_HEADLESS=false kovax-mcp
-
-# Or in your MCP config:
-{
-  "context_servers": {
-    "kovax": {
-      "command": "path/to/kovax-mcp.exe",
-      "env": {
-        "KOVAX_HEADLESS": "false"
-      }
-    }
-  }
-}
 ```
 
-This is useful for:
-- Debugging agent interactions
-- Demos and screenshots
-- Watching what the agent is doing
+Useful for debugging agent interactions, demos, and watching what the agent does.
 
-### Zed config
+## MCP client config
 
-Add to your `~/.config/zed/settings.json` (or `%APPDATA%\zed\settings.json` on Windows):
+### Zed
+
+Add to `%APPDATA%\zed\settings.json` (Windows) or `~/.config/zed/settings.json` (Linux/macOS):
 
 ```json
 {
   "context_servers": {
     "kovax": {
-      "command": "path/to/kovax-mcp.exe",
+      "command": "path/to/kovax-mcp",
       "env": {
-        "KOVAX_BACKEND": "stub"
+        "RUST_LOG": "info"
       }
+    }
+  }
+}
+```
+
+### Cursor / Claude Desktop
+
+```json
+{
+  "mcpServers": {
+    "kovax": {
+      "command": "path/to/kovax-mcp"
     }
   }
 }
@@ -118,17 +100,15 @@ Add to your `~/.config/zed/settings.json` (or `%APPDATA%\zed\settings.json` on W
 
 See `examples/zed-settings.json` for a complete example.
 
-### Cursor / Claude MCP config
+## HTTP transport
 
-```json
-{
-  "mcpServers": {
-    "kovax": {
-      "command": "path/to/kovax-mcp.exe"
-    }
-  }
-}
+For remote access or multi-client setups:
+
+```bash
+KOVAX_TRANSPORT=http KOVAX_PORT=3000 kovax-mcp
 ```
+
+MCP endpoint: `http://localhost:3000/mcp`
 
 ## Tools
 
@@ -145,24 +125,23 @@ See `examples/zed-settings.json` for a complete example.
 
 Typical agent loop: `goto` → `snapshot` → `click`/`fill` → `markdown`.
 
-## Architecture
+## Environment variables
 
-See [`docs/architecture.md`](docs/architecture.md).
-
-```
-Agent ──MCP──► kovax-mcp ──► PolicyGuard ──► BrowserBackend
-                                   │              │
-                              SessionStore    Stub → CDP → Servo
-```
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `KOVAX_BACKEND` | `cdp` | Browser backend: `stub` or `cdp` |
+| `KOVAX_HEADLESS` | `true` | `false` to show browser window |
+| `KOVAX_TRANSPORT` | `stdio` | Transport: `stdio` or `http` |
+| `KOVAX_PORT` | `3000` | HTTP transport port |
+| `KOVAX_BIND` | `0.0.0.0` | HTTP transport bind address |
+| `KOVAX_CONFIG` | — | Path to config file |
+| `RUST_LOG` | `info` | Log level |
 
 ## Configuration
 
 Config is loaded from `config/default.toml` at startup. Override with `KOVAX_CONFIG=/path/to/config.toml`.
 
-Environment variables:
-- `KOVAX_BACKEND` — `stub` or `cdp` (overrides config file)
-- `KOVAX_CONFIG` — path to config file
-- `RUST_LOG` — tracing level (e.g. `info`, `debug`)
+Environment variables override config file values.
 
 ## Policy defaults
 
@@ -172,6 +151,16 @@ Environment variables:
 - `evaluate_js` not exposed
 - Navigation timeout: 30s
 - Session / tab caps (`config/default.toml`)
+
+## Architecture
+
+See [`docs/architecture.md`](docs/architecture.md) and [`docs/deployment.md`](docs/deployment.md).
+
+```
+Agent ──MCP──► kovax-mcp ──► PolicyGuard ──► BrowserBackend
+                                   │              │
+                              SessionStore    Stub → CDP → Servo
+```
 
 ## License
 

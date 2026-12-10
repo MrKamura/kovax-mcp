@@ -1,12 +1,12 @@
 [package]
 name = "kovax-mcp"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "Agent-native browser runtime exposed over MCP"
 license = "MIT"
 authors = ["Kovax"]
 readme = "README.md"
-repository = ""
+repository = "https://github.com/MrKamura/kovax-mcp"
 keywords = ["mcp", "browser", "agent", "ai", "automation"]
 categories = ["command-line-utilities", "web-programming"]
 
