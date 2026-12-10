@@ -48,13 +48,15 @@ docker run -p 3000:3000 kovax-mcp
 
 ### Backend selection
 
-By default Kovax uses the **stub** backend (in-memory fake, no real browser).
+By default Kovax uses the **CDP** backend (real Chromium via Chrome DevTools Protocol).
 
-To use real Chromium via CDP:
+**Requirements:** Chrome or Chromium must be installed on the system.
+
+To use the stub backend (for testing without a real browser):
 
 ```bash
 # Set environment variable
-KOVAX_BACKEND=cdp kovax-mcp
+KOVAX_BACKEND=stub kovax-mcp
 
 # Or in your MCP config:
 {

@@ -21,8 +21,8 @@ max_snapshot_chars = 48000
 # - stub: in-memory fake (dev/tests, no real browser)
 # - cdp: real Chromium via Chrome DevTools Protocol
 # - servo: future embed
-# Set KOVAX_BACKEND=cdp env var to use CDP at runtime
-kind = "stub"
+# Set KOVAX_BACKEND=stub env var to use stub at runtime
+kind = "cdp"
 
 [backend.cdp]
 # Chrome executable path (auto-detect if empty)
