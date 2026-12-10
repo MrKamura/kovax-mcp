@@ -10,18 +10,13 @@ use crate::error::Result;
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum BackendKind {
+    #[default]
     Stub,
     Cdp,
     Servo,
-}
-
-impl Default for BackendKind {
-    fn default() -> Self {
-        Self::Stub
-    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

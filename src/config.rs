@@ -6,7 +6,7 @@ use serde::Deserialize;
 use std::path::Path;
 
 /// Top-level application config mirroring `config/default.toml`.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
 pub struct AppConfig {
     pub policy: PolicySection,
@@ -204,17 +204,6 @@ impl AppConfig {
             headless: self.backend.cdp.headless,
             args: self.backend.cdp.args.clone(),
             navigation_timeout_ms: self.policy.navigation_timeout_ms,
-        }
-    }
-}
-
-impl Default for AppConfig {
-    fn default() -> Self {
-        Self {
-            policy: PolicySection::default(),
-            observation: ObservationSection::default(),
-            backend: BackendSection::default(),
-            transport: TransportSection::default(),
         }
     }
 }
