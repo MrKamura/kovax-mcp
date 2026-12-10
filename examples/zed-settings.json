@@ -1,0 +1,11 @@
+{
+  "context_servers": {
+    "kovax": {
+      "command": "C:/Users/Nakamura/Desktop/Projects/kovax-mcp/target/release/kovax-mcp.exe",
+      "env": {
+        "KOVAX_BACKEND": "stub",
+        "RUST_LOG": "info"
+      }
+    }
+  }
+}
