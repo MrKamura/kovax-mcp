@@ -105,7 +105,8 @@ jobs:
 
       - name: Install Lightpanda
         run: |
-          curl -fsSL https://github.com/lightpanda-io/lightpanda/releases/latest/download/lightpanda-x86_64-unknown-linux-gnu.tar.gz | tar xz
+          curl -fsSL -o lightpanda https://github.com/lightpanda-io/browser/releases/latest/download/lightpanda-x86_64-linux
+          chmod +x lightpanda
           sudo mv lightpanda /usr/local/bin/
           lightpanda --version || true
 
