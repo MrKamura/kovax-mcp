@@ -15,10 +15,10 @@ optimized for LLM agents: cheap observations, hard policy defaults, multi-sessio
                            │                           │
                            └────────────► BrowserBackend ◄───────────────┘
                                           (trait)
-                                ┌──────────┼──────────┐
-                                ▼          ▼          ▼
-                              Stub       CDP        Servo
-                           (dev/tests) (Chromium)  (future)
+                                ┌──────────┼──────────┬─────────┐
+                                ▼          ▼          ▼         ▼
+                              Stub       CDP      Firefox    Servo
+                           (dev/tests) (Chromium) (BiDi)   (future)
 ```
 
 ## Crates / modules
@@ -61,6 +61,7 @@ HTTP endpoint: `POST /mcp` (Streamable HTTP per MCP spec).
 | Backend | Env var | Description |
 |---------|---------|-------------|
 | **CDP** | `KOVAX_BACKEND=cdp` (default) | Real Chrome/Chromium via DevTools Protocol |
+| **Firefox** | `KOVAX_BACKEND=firefox` | Real Firefox via WebDriver BiDi |
 | **Stub** | `KOVAX_BACKEND=stub` | In-memory fake for dev/tests |
 | **Servo** | — | Future embed |
 

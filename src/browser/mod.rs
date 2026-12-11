@@ -1,9 +1,11 @@
 //! Browser backend abstraction — agents never depend on Stub/CDP/Servo details.
 
 mod cdp;
+mod firefox;
 mod stub;
 
 pub use cdp::{CdpBackend, CdpConfig};
+pub use firefox::{FirefoxBbackend, FirefoxConfig};
 pub use stub::StubBackend;
 
 use crate::error::Result;
@@ -16,6 +18,7 @@ pub enum BackendKind {
     #[default]
     Stub,
     Cdp,
+    Firefox,
     Servo,
 }
 

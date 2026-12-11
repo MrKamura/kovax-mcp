@@ -69,8 +69,13 @@
 | Cookie / session persistence | P2 | 3 дня |
 | Proxy support | P2 | 2 дня |
 | Web UI для отладки | P3 | 10 дней |
-| Firefox backend (BiDi) | P3 | 7 дней |
 | Servo embed | P4 | 15+ дней |
+
+### Реализовано в v0.5.0 ✅
+
+| Компонент | Статус |
+|-----------|--------|
+| Firefox backend (WebDriver BiDi) | ✅ |
 
 ---
 

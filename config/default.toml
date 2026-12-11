@@ -17,9 +17,10 @@ default_format = "a11y" # a11y | markdown | both
 max_snapshot_chars = 48000
 
 [backend]
-# stub | cdp | servo
+# stub | cdp | firefox | servo
 # - stub: in-memory fake (dev/tests, no real browser)
 # - cdp: real Chromium via Chrome DevTools Protocol
+# - firefox: real Firefox via WebDriver BiDi
 # - servo: future embed
 # Set KOVAX_BACKEND=stub env var to use stub at runtime
 kind = "cdp"
@@ -41,6 +42,16 @@ proxy_bypass = "localhost,127.0.0.1"
 # Use for Lightpanda: "http://127.0.0.1:9222"
 # Set KOVAX_CDP_URL env var to override
 connect_url = ""
+
+[backend.firefox]
+# Firefox executable path (auto-detect if empty)
+firefox_path = ""
+# Launch headless (true = no window, false = show browser)
+# Set KOVAX_HEADLESS=false env var to override
+headless = true
+# Proxy server (e.g. "http://proxy:8080" or "socks5://proxy:1080")
+# Set KOVAX_PROXY env var to override
+proxy = ""
 
 [transport]
 # stdio | http

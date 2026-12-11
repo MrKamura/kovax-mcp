@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-12
+
+### Added
+
+- **Firefox backend** (`src/browser/firefox.rs`) — drives real Firefox via WebDriver BiDi protocol using `thirtyfour` crate
+- **Firefox config section** (`[backend.firefox]`) — configure Firefox path, headless mode, and proxy
+- **Firefox backend selection** — `KOVAX_BACKEND=firefox` env var or `backend.kind = "firefox"` in config
+- **Firefox backend in KovaxServer** — `with_firefox_full_config()` constructor for full-featured Firefox server
+
+### Changed
+
+- **BackendKind enum** — added `Firefox` variant
+- **BrowserBackend trait** — now supports Firefox backend alongside CDP and Stub
+- **Configuration** — added `[backend.firefox]` section to `config/default.toml`
+- **Documentation** — updated README and architecture docs with Firefox backend information
+
 ## [0.4.0] - 2026-12-12
 
 ### Added

@@ -195,6 +195,38 @@ impl KovaxServer {
         })
     }
 
+    /// Create a fully configured server with Firefox backend.
+    pub async fn with_firefox_full_config(
+        policy: PolicyConfig,
+        firefox_config: crate::browser::FirefoxConfig,
+        cookie_store: crate::cookie_store::CookieStore,
+        audit: AuditLog,
+        rate_limiter: RateLimiter,
+        content_blocker: ContentBlocker,
+    ) -> Result<Self, KovaxError> {
+        let policy = Arc::new(PolicyGuard::new(policy));
+
+        let firefox_backend = crate::browser::FirefoxBbackend::new(firefox_config).await?;
+        let firefox_backend = Arc::new(firefox_backend);
+
+        let backend_factory: Arc<
+            dyn Fn() -> Arc<dyn crate::browser::BrowserBackend> + Send + Sync,
+        > = Arc::new(move || firefox_backend.clone() as Arc<dyn crate::browser::BrowserBackend>);
+
+        let store = Arc::new(SessionStore::with_cookie_store(
+            policy,
+            backend_factory,
+            Arc::new(cookie_store),
+        ));
+        Ok(Self {
+            store,
+            audit: Arc::new(audit),
+            rate_limiter: Arc::new(rate_limiter),
+            content_blocker: Arc::new(content_blocker),
+            tool_router: Self::tool_router(),
+        })
+    }
+
     async fn resolve_session(&self, session_id: Option<String>) -> Result<String, CallToolResult> {
         match session_id {
             Some(id) => Ok(id),

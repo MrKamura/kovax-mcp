@@ -71,6 +71,19 @@ async fn main() -> Result<()> {
             )
             .await?
         }
+        "firefox" => {
+            tracing::info!("using Firefox backend (real Firefox via WebDriver BiDi)");
+            let firefox_config = config.to_firefox_config();
+            KovaxServer::with_firefox_full_config(
+                policy,
+                firefox_config,
+                cookie_store,
+                audit,
+                rate_limiter,
+                content_blocker,
+            )
+            .await?
+        }
         _ => {
             tracing::info!("using stub backend");
             KovaxServer::new(policy)

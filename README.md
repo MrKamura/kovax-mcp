@@ -15,6 +15,7 @@ Not a human Chrome replacement. Kovax gives agents **cheap observations** (a11y 
 | Sessions / tabs / policy | ✅ |
 | Stub browser backend | ✅ (dev / tests) |
 | CDP (Chrome / Chromium) | ✅ |
+| Firefox (WebDriver BiDi) | ✅ |
 | Cookie persistence | ✅ |
 | Audit log | ✅ |
 | Rate limiting | ✅ |
@@ -67,6 +68,16 @@ To use the stub backend (for testing without a real browser):
 ```bash
 KOVAX_BACKEND=stub kovax-mcp
 ```
+
+To use the Firefox backend (real Firefox via WebDriver BiDi):
+
+```bash
+KOVAX_BACKEND=firefox kovax-mcp
+```
+
+**Requirements for Firefox backend:**
+- Firefox must be installed on the system
+- geckodriver must be running on `http://localhost:4444` (or configure Selenium Grid)
 
 ## Visual browser mode
 
