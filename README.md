@@ -308,7 +308,8 @@ proxy_bypass = "localhost,127.0.0.1"
 | `KOVAX_HEADLESS` | `true` | `false` to show browser window |
 | `KOVAX_TRANSPORT` | `stdio` | Transport: `stdio` or `http` |
 | `KOVAX_PORT` | `3000` | HTTP transport port |
-| `KOVAX_BIND` | `0.0.0.0` | HTTP transport bind address |
+| `KOVAX_BIND` | `127.0.0.1` | HTTP transport bind address (loopback by default) |
+| `KOVAX_HTTP_TOKEN` | — | Bearer token for HTTP auth (required for non-loopback bind) |
 | `KOVAX_PROXY` | — | Proxy URL (http/socks5) |
 | `KOVAX_CDP_URL` | — | Connect to existing CDP endpoint (e.g. Lightpanda) |
 | `KOVAX_CONFIG` | — | Path to config file |

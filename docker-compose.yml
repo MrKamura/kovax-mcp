@@ -9,6 +9,9 @@ services:
       - KOVAX_TRANSPORT=http
       - KOVAX_PORT=3000
       - KOVAX_BIND=0.0.0.0
+      # REQUIRED: bearer token for HTTP auth when binding to non-loopback.
+      # Generate with: openssl rand -hex 32
+      - KOVAX_HTTP_TOKEN=${KOVAX_HTTP_TOKEN:?KOVAX_HTTP_TOKEN is required for non-loopback bind}
       - RUST_LOG=info
     restart: unless-stopped
     # For local config override:

@@ -58,8 +58,12 @@ proxy = ""
 kind = "stdio"
 # Port for HTTP transport
 port = 3000
-# Bind address for HTTP transport
-bind = "0.0.0.0"
+# Bind address for HTTP transport (default: loopback only)
+# Set to 0.0.0.0 for Docker/remote access — requires KOVAX_HTTP_TOKEN
+bind = "127.0.0.1"
+# Bearer token for HTTP transport. Required when binding to non-loopback.
+# Set via KOVAX_HTTP_TOKEN env var or here.
+http_token = ""
 
 [audit]
 # Path to audit log file (JSON lines). Empty = disabled.

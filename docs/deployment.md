@@ -50,10 +50,17 @@ Add to `%APPDATA%\zed\settings.json` (Windows) or `~/.config/zed/settings.json` 
 For remote access or multi-client setups:
 
 ```bash
+# Local only (no auth required, binds to 127.0.0.1)
 KOVAX_TRANSPORT=http KOVAX_PORT=3000 kovax-mcp
+
+# Remote access (requires bearer token)
+KOVAX_TRANSPORT=http KOVAX_BIND=0.0.0.0 KOVAX_HTTP_TOKEN=$(openssl rand -hex 32) kovax-mcp
 ```
 
-MCP endpoint: `http://localhost:3000/mcp`
+MCP endpoint: `http://localhost:3000/mcp` (requires `Authorization: Bearer <token>` when bound to non-loopback)
+Health probes: `GET /health` and `GET /ready` (no auth required)
+
+**Security:** Kovax refuses to start on a non-loopback address without `KOVAX_HTTP_TOKEN`. This prevents accidentally exposing an unauthenticated MCP endpoint.
 
 ## Docker
 
@@ -64,23 +71,35 @@ docker build -t kovax-mcp .
 
 ### Run
 ```bash
-docker run -p 3000:3000 kovax-mcp
+# Generate a token
+token=$(openssl rand -hex 32)
+
+docker run -p 3000:3000 \
+  -e KOVAX_TRANSPORT=http \
+  -e KOVAX_BIND=0.0.0.0 \
+  -e KOVAX_HTTP_TOKEN=$token \
+  kovax-mcp
 ```
 
 ### Docker Compose
 ```bash
+# Set token in .env or environment
+export KOVAX_HTTP_TOKEN=$(openssl rand -hex 32)
 docker compose up -d
 ```
+
+`docker-compose.yml` requires `KOVAX_HTTP_TOKEN` and will refuse to start without it.
 
 ## Environment Variables
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `KOVAX_BACKEND` | `cdp` | Browser backend: `stub` or `cdp` |
+| `KOVAX_BACKEND` | `cdp` | Browser backend: `stub`, `cdp`, or `firefox` |
 | `KOVAX_HEADLESS` | `true` | `false` to show browser window |
 | `KOVAX_TRANSPORT` | `stdio` | Transport: `stdio` or `http` |
 | `KOVAX_PORT` | `3000` | HTTP transport port |
-| `KOVAX_BIND` | `0.0.0.0` | HTTP transport bind address |
+| `KOVAX_BIND` | `127.0.0.1` | HTTP bind address (loopback by default) |
+| `KOVAX_HTTP_TOKEN` | — | Bearer token for HTTP auth (required for non-loopback) |
 | `KOVAX_CONFIG` | — | Path to config file |
 | `RUST_LOG` | `info` | Log level |
 

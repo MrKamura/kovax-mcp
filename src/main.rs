@@ -103,7 +103,22 @@ async fn main() -> Result<()> {
         "http" => {
             let port = config.resolve_port();
             let bind = config.resolve_bind();
+            let token = config.resolve_http_token();
+
+            // Security: refuse to bind to a non-loopback address without a token.
+            if !AppConfig::is_loopback_bind(&bind) && token.is_none() {
+                anyhow::bail!(
+                    "refusing to bind to non-loopback address {bind} without KOVAX_HTTP_TOKEN. \
+                     Set KOVAX_HTTP_TOKEN or use KOVAX_BIND=127.0.0.1"
+                );
+            }
+
             tracing::info!("transport: streamable HTTP on {bind}:{port}");
+            if token.is_some() {
+                tracing::info!("HTTP auth: bearer token required");
+            } else {
+                tracing::info!("HTTP auth: disabled (loopback only)");
+            }
 
             let ct = tokio_util::sync::CancellationToken::new();
             let server_clone = server.clone();
@@ -114,7 +129,48 @@ async fn main() -> Result<()> {
                 StreamableHttpServerConfig::default().with_cancellation_token(ct.child_token()),
             );
 
-            let router = axum::Router::new().route_service("/mcp", service);
+            // Bearer token auth middleware for /mcp
+            let auth_token = token.clone();
+            let mcp_route = axum::Router::new().route_service("/mcp", service).layer(
+                axum::middleware::from_fn(
+                    move |req: axum::extract::Request, next: axum::middleware::Next| {
+                        let token = auth_token.clone();
+                        async move {
+                            // If no token is configured (loopback-only mode), skip auth.
+                            let expected = match token {
+                                Some(ref t) => t,
+                                None => return next.run(req).await,
+                            };
+
+                            let auth_header = req
+                                .headers()
+                                .get("authorization")
+                                .and_then(|v| v.to_str().ok());
+
+                            match auth_header {
+                                Some(value) if value == format!("Bearer {expected}") => {
+                                    next.run(req).await
+                                }
+                                _ => axum::response::IntoResponse::into_response((
+                                    axum::http::StatusCode::UNAUTHORIZED,
+                                    "missing or invalid bearer token",
+                                )),
+                            }
+                        }
+                    },
+                ),
+            );
+
+            // Health/readiness probes (no auth required)
+            let health_router = axum::Router::new()
+                .route("/health", axum::routing::get(|| async { "ok" }))
+                .route("/ready", axum::routing::get(|| async { "ok" }));
+
+            let router = axum::Router::new()
+                .merge(health_router)
+                .merge(mcp_route)
+                .layer(axum::extract::DefaultBodyLimit::max(10 * 1024 * 1024)); // 10 MB
+
             let listener = tokio::net::TcpListener::bind(format!("{bind}:{port}")).await?;
 
             axum::serve(listener, router)

@@ -153,6 +153,9 @@ pub struct TransportSection {
     pub kind: String,
     pub port: u16,
     pub bind: String,
+    /// Bearer token for HTTP transport. Required when binding to a non-loopback
+    /// address. Set via KOVAX_HTTP_TOKEN env var or this config field.
+    pub http_token: String,
 }
 
 impl Default for TransportSection {
@@ -160,7 +163,8 @@ impl Default for TransportSection {
         Self {
             kind: "stdio".into(),
             port: 3000,
-            bind: "0.0.0.0".into(),
+            bind: "127.0.0.1".into(),
+            http_token: String::new(),
         }
     }
 }
@@ -284,8 +288,28 @@ impl AppConfig {
     }
 
     /// Resolve HTTP bind address: env var overrides config file.
+    /// Default is 127.0.0.1 (loopback only).
     pub fn resolve_bind(&self) -> String {
         std::env::var("KOVAX_BIND").unwrap_or_else(|_| self.transport.bind.clone())
+    }
+
+    /// Resolve HTTP bearer token: env var overrides config file.
+    pub fn resolve_http_token(&self) -> Option<String> {
+        std::env::var("KOVAX_HTTP_TOKEN")
+            .ok()
+            .filter(|t| !t.is_empty())
+            .or_else(|| {
+                if self.transport.http_token.is_empty() {
+                    None
+                } else {
+                    Some(self.transport.http_token.clone())
+                }
+            })
+    }
+
+    /// Check whether a bind address is loopback (127.0.0.1, ::1, localhost).
+    pub fn is_loopback_bind(bind: &str) -> bool {
+        matches!(bind, "127.0.0.1" | "::1" | "localhost")
     }
 
     /// Resolve headless mode: env var overrides config file.
@@ -480,5 +504,35 @@ args = ["--verbose"]
         // Without env var, should use config value
         let kind = cfg.resolve_backend_kind();
         assert_eq!(kind, "stub");
+    }
+
+    #[test]
+    fn default_bind_is_loopback() {
+        let cfg = AppConfig::default();
+        assert_eq!(cfg.transport.bind, "127.0.0.1");
+        assert!(AppConfig::is_loopback_bind(&cfg.transport.bind));
+    }
+
+    #[test]
+    fn is_loopback_bind_detects_correctly() {
+        assert!(AppConfig::is_loopback_bind("127.0.0.1"));
+        assert!(AppConfig::is_loopback_bind("::1"));
+        assert!(AppConfig::is_loopback_bind("localhost"));
+        assert!(!AppConfig::is_loopback_bind("0.0.0.0"));
+        assert!(!AppConfig::is_loopback_bind("192.168.1.1"));
+        assert!(!AppConfig::is_loopback_bind(""));
+    }
+
+    #[test]
+    fn resolve_http_token_from_config() {
+        let mut cfg = AppConfig::default();
+        cfg.transport.http_token = "test-token".into();
+        assert_eq!(cfg.resolve_http_token(), Some("test-token".into()));
+    }
+
+    #[test]
+    fn resolve_http_token_empty_is_none() {
+        let cfg = AppConfig::default();
+        assert_eq!(cfg.resolve_http_token(), None);
     }
 }
