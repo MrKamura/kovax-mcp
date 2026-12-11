@@ -1,5 +1,7 @@
 # Kovax MCP
 
+**[mrkamura.github.io/kovax-mcp](https://mrkamura.github.io/kovax-mcp)** — Landing page & docs
+
 Agent-native browser runtime for AI agents — exposed over [MCP](https://modelcontextprotocol.io).
 
 Not a human Chrome replacement. Kovax gives agents **cheap observations** (a11y tree / markdown), **stable element refs**, and **hard policy defaults** (no private hosts, no `file://`, no JS eval by default).

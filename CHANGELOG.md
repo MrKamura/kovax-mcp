@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-12
+
+### Added
+
+- **Landing page** (`docs-site/`) — GitHub Pages site with features, quick start, tools table, and architecture diagram
+- **GitHub Pages workflow** — auto-deploy on push to `docs-site/`
+- **Proxy support** — HTTP and SOCKS5 proxy via `KOVAX_PROXY` env var or `[backend.cdp] proxy` config
+- **Proxy bypass** — `proxy_bypass` config for excluding hosts from proxy
+- **TypeScript SDK** (`sdk/typescript/`) — npm package `kovax-sdk` with typed `KovaxClient` for all MCP tools
+
 ## [0.3.0] - 2026-12-12
 
 ### Added
