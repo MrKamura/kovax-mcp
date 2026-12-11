@@ -240,31 +240,35 @@
 
   <section class="features">
     <div class="container">
-      <h2></h2>Why Kovax?</h2>
+      <h2>Why Kovax?</h2>
       <div class="feature-grid">
         <div class="feature-card">
-          <h3></h3>🔒 Policy-First</h3>
-          <p></p>Private networks blocked. file:// disabled. JS eval off by default. Host allowlists. Every URL checked before navigation.</p>
+          <h3>🔒 Policy-First</h3>
+          <p>Private networks blocked. file:// disabled. JS eval off by default. Host allowlists. Every URL checked before navigation.</p>
         </div>
         <div class="feature-card">
-          <h3></h3>⚡ Token-Efficient</h3>
-          <p></p>Accessibility trees and markdown instead of screenshots. Stable element refs for reliable click/fill. 10x fewer tokens.</p>
+          <h3>⚡ Token-Efficient</h3>
+          <p>Accessibility trees and markdown instead of screenshots. Stable element refs for reliable click/fill. 10x fewer tokens.</p>
         </div>
         <div class="feature-card">
-          <h3></h3>🦀 One Binary</h3>
+          <h3>🦀 One Binary</h3>
           <p>Rust binary with zero runtime dependencies. Copy, paste, done. Works on Linux, Windows, macOS.</p>
         </div>
         <div class="feature-card">
-          <h3></h3>🔌 MCP Native</h3>
+          <h3>🔌 MCP Native</h3>
           <p>Built for Model Context Protocol from day one. Works with Zed, Cursor, Claude Desktop, and any MCP host.</p>
         </div>
         <div class="feature-card">
-          <h3></h3>🍪 Cookie Persistence</h3>
+          <h3>🍪 Cookie Persistence</h3>
           <p>Login once, reuse sessions across restarts. Cookies saved per session label. No re-authentication loops.</p>
         </div>
         <div class="feature-card">
-          <h3></h3>🏢 Enterprise Ready</h3>
+          <h3>🏢 Enterprise Ready</h3>
           <p>Audit logging, rate limiting, content blocking, proxy support. On-premise deployment. Full control.</p>
+        </div>
+        <div class="feature-card">
+          <h3>🐼 Lightpanda Support</h3>
+          <p>Connect to Lightpanda — 16x lighter than Chrome. 10MB RAM, 9x faster. Perfect for scale.</p>
         </div>
       </div>
     </div>
@@ -272,7 +276,7 @@
 
   <section class="code-section" id="quickstart">
     <div class="container">
-      <h2></h2>Quick Start</h2>
+      <h2>Quick Start</h2>
       <pre><code><span class="comment"># Download the binary for your platform</span>
 <span class="comment"># Then configure your MCP host (e.g. Zed):</span>
 
@@ -288,7 +292,11 @@
 <span class="comment"># Or run directly:</span>
 kovax-mcp                              <span class="comment"># stdio, CDP backend, headless</span>
 KOVAX_HEADLESS=false kovax-mcp         <span class="comment"># show browser window</span>
-KOVAX_TRANSPORT=http kovax-mcp         <span class="comment"># HTTP transport on :3000</span></code></pre>
+KOVAX_TRANSPORT=http kovax-mcp         <span class="comment"># HTTP transport on :3000</span>
+
+<span class="comment"># With Lightpanda (16x lighter than Chrome):</span>
+lightpanda serve --port 9222           <span class="comment"># start Lightpanda</span>
+KOVAX_CDP_URL=http://127.0.0.1:9222 kovax-mcp  <span class="comment"># connect to it</span></code></pre>
     </div>
   </section>
 
