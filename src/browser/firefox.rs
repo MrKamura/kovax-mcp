@@ -47,7 +47,7 @@ struct A11yElement {
 }
 
 /// Firefox backend — one Firefox instance shared across all sessions.
-pub struct FirefoxB backend {
+pub struct FirefoxBbackend {
     driver: Arc<Mutex<Option<WebDriver>>>,
     pages: Mutex<HashMap<String, PageHandle>>,
     navigation_timeout_ms: u64,
@@ -82,14 +82,20 @@ impl FirefoxBbackend {
                 let parts: Vec<&str> = addr.split(':').collect();
                 if parts.len() == 2 {
                     caps.set_preference("network.proxy.socks", parts[0]);
-                    caps.set_preference("network.proxy.socks_port", parts[1].parse::<i32>().unwrap_or(1080));
+                    caps.set_preference(
+                        "network.proxy.socks_port",
+                        parts[1].parse::<i32>().unwrap_or(1080),
+                    );
                 }
             } else if proxy.starts_with("http://") {
                 let addr = proxy.trim_start_matches("http://");
                 let parts: Vec<&str> = addr.split(':').collect();
                 if parts.len() == 2 {
                     caps.set_preference("network.proxy.http", parts[0]);
-                    caps.set_preference("network.proxy.http_port", parts[1].parse::<i32>().unwrap_or(8080));
+                    caps.set_preference(
+                        "network.proxy.http_port",
+                        parts[1].parse::<i32>().unwrap_or(8080),
+                    );
                 }
             }
         }
