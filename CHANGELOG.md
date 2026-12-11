@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Audit log** (`src/audit.rs`) — structured JSON-lines logging of every agent action (navigate, click, fill, snapshot) with timestamp, session, policy decision, and duration
+- **Rate limiter** (`src/ratelimit.rs`) — token bucket per session to prevent abuse; configurable max actions/min for navigate, snapshot, click, fill
+- **Content blocking** (`src/content_block.rs`) — domain-based ad/tracker blocking with built-in blocklist (40+ domains), custom block/allow lists, subdomain matching
+- **macOS release builds** in CI
+- Config sections: `[audit]`, `[rate_limit]`, `[content_block]` in `config/default.toml`
+- Env var `KOVAX_AUDIT_LOG` to set audit log path
+
 ## [0.2.0] - 2026-12-11
 
 ### Added

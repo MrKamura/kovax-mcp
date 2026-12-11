@@ -40,3 +40,25 @@ kind = "stdio"
 port = 3000
 # Bind address for HTTP transport
 bind = "0.0.0.0"
+
+[audit]
+# Path to audit log file (JSON lines). Empty = disabled.
+# Set KOVAX_AUDIT_LOG env var to override.
+path = ""
+
+[rate_limit]
+# Enable per-session rate limiting
+enabled = false
+# Max actions per minute per session (0 = unlimited)
+max_navigations_per_min = 60
+max_snapshots_per_min = 120
+max_clicks_per_min = 120
+max_fills_per_min = 60
+
+[content_block]
+# Enable ad/tracker blocking
+enabled = false
+# Additional domains to block
+extra_block_domains = []
+# Domains to never block (override built-in list)
+allow_domains = []

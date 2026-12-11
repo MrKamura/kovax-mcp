@@ -1,7 +1,9 @@
 //! Configuration loading from `config/default.toml` and environment overrides.
 
 use crate::browser::CdpConfig;
+use crate::content_block::ContentBlockConfig;
 use crate::policy::PolicyConfig;
+use crate::ratelimit::RateLimitConfig;
 use serde::Deserialize;
 use std::path::Path;
 
@@ -13,6 +15,9 @@ pub struct AppConfig {
     pub observation: ObservationSection,
     pub backend: BackendSection,
     pub transport: TransportSection,
+    pub audit: AuditSection,
+    pub rate_limit: RateLimitSection,
+    pub content_block: ContentBlockSection,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -111,6 +116,61 @@ impl Default for TransportSection {
             kind: "stdio".into(),
             port: 3000,
             bind: "0.0.0.0".into(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default)]
+pub struct AuditSection {
+    /// Path to audit log file. Empty = disabled.
+    pub path: String,
+}
+
+impl Default for AuditSection {
+    fn default() -> Self {
+        Self {
+            path: String::new(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default)]
+pub struct RateLimitSection {
+    pub enabled: bool,
+    pub max_navigations_per_min: u32,
+    pub max_snapshots_per_min: u32,
+    pub max_clicks_per_min: u32,
+    pub max_fills_per_min: u32,
+}
+
+impl Default for RateLimitSection {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            max_navigations_per_min: 60,
+            max_snapshots_per_min: 120,
+            max_clicks_per_min: 120,
+            max_fills_per_min: 60,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default)]
+pub struct ContentBlockSection {
+    pub enabled: bool,
+    pub extra_block_domains: Vec<String>,
+    pub allow_domains: Vec<String>,
+}
+
+impl Default for ContentBlockSection {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            extra_block_domains: Vec::new(),
+            allow_domains: Vec::new(),
         }
     }
 }
@@ -214,6 +274,44 @@ impl AppConfig {
             args: self.backend.cdp.args.clone(),
             navigation_timeout_ms: self.policy.navigation_timeout_ms,
         }
+    }
+
+    /// Build `RateLimitConfig` from the config file.
+    pub fn to_rate_limit_config(&self) -> RateLimitConfig {
+        if !self.rate_limit.enabled {
+            return RateLimitConfig {
+                max_navigations_per_min: 0,
+                max_snapshots_per_min: 0,
+                max_clicks_per_min: 0,
+                max_fills_per_min: 0,
+            };
+        }
+        RateLimitConfig {
+            max_navigations_per_min: self.rate_limit.max_navigations_per_min,
+            max_snapshots_per_min: self.rate_limit.max_snapshots_per_min,
+            max_clicks_per_min: self.rate_limit.max_clicks_per_min,
+            max_fills_per_min: self.rate_limit.max_fills_per_min,
+        }
+    }
+
+    /// Build `ContentBlockConfig` from the config file.
+    pub fn to_content_block_config(&self) -> ContentBlockConfig {
+        ContentBlockConfig {
+            enabled: self.content_block.enabled,
+            extra_block_domains: self.content_block.extra_block_domains.clone(),
+            allow_domains: self.content_block.allow_domains.clone(),
+        }
+    }
+
+    /// Resolve audit log path: env var overrides config file.
+    pub fn resolve_audit_path(&self) -> Option<String> {
+        std::env::var("KOVAX_AUDIT_LOG").ok().or_else(|| {
+            if self.audit.path.is_empty() {
+                None
+            } else {
+                Some(self.audit.path.clone())
+            }
+        })
     }
 }
 
