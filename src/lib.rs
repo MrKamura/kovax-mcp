@@ -6,6 +6,7 @@ pub mod config;
 pub mod content_block;
 pub mod cookie_store;
 pub mod error;
+pub mod extractor;
 pub mod mcp;
 pub mod policy;
 pub mod ratelimit;

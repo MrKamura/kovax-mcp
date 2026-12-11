@@ -143,9 +143,41 @@ MCP endpoint: `http://localhost:3000/mcp`
 | `click` / `fill` | Act by `ref` (rate-limited, audited) |
 | `screenshot` | Capture PNG of current page |
 | `tabs` / `tab_focus` | Tab management |
+| `extract` | Run custom extractor on current page |
+| `extract_list` | List available extractors |
 | `status` | Backend + policy summary |
 
 Typical agent loop: `goto` → `snapshot` → `click`/`fill` → `markdown`.
+
+## Custom Extractors
+
+Extract structured data from pages using JavaScript. Built-in extractors:
+
+| Extractor | Description |
+|-----------|-------------|
+| `links` | All links with href, text, rel |
+| `forms` | All forms with input fields |
+| `tables` | All tables as row arrays |
+| `meta` | Page metadata (title, OG, description) |
+| `headings` | All h1-h6 headings |
+| `images` | All images with src, alt, dimensions |
+| `scripts` | Script sources and inline count |
+
+Define custom extractors in `config/default.toml`:
+
+```toml
+[[extractor]]
+name = "prices"
+description = "Extract product prices"
+script = "(() => [...document.querySelectorAll('.price')].map(el => el.textContent.trim()))()"
+url_pattern = "*.shop.com/*"
+```
+
+Use via MCP:
+```
+extract_list → see available extractors
+extract(extractor="links") → run on current page
+```
 
 ## Enterprise features
 

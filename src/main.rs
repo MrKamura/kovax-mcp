@@ -57,36 +57,43 @@ async fn main() -> Result<()> {
         );
     }
 
+    let extractor_defs = config.to_extractor_defs();
+    if !extractor_defs.is_empty() {
+        tracing::info!("loaded {} custom extractors", extractor_defs.len());
+    }
+
     let server = match backend_kind.as_str() {
         "cdp" => {
             tracing::info!("using CDP backend (real Chromium)");
             let cdp_config = config.to_cdp_config();
-            KovaxServer::with_full_config(
+            KovaxServer::with_full_config_and_extractors(
                 policy,
                 cdp_config,
                 cookie_store,
                 audit,
                 rate_limiter,
                 content_blocker,
+                extractor_defs,
             )
             .await?
         }
         "firefox" => {
             tracing::info!("using Firefox backend (real Firefox via WebDriver BiDi)");
             let firefox_config = config.to_firefox_config();
-            KovaxServer::with_firefox_full_config(
+            KovaxServer::with_firefox_full_config_and_extractors(
                 policy,
                 firefox_config,
                 cookie_store,
                 audit,
                 rate_limiter,
                 content_blocker,
+                extractor_defs,
             )
             .await?
         }
         _ => {
             tracing::info!("using stub backend");
-            KovaxServer::new(policy)
+            KovaxServer::with_extractors(policy, extractor_defs)
         }
     };
 

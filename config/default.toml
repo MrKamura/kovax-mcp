@@ -88,3 +88,12 @@ allow_domains = []
 # Empty = disabled. Set KOVAX_COOKIES_DIR env var to override.
 # Example: dir = "./cookies" or dir = "/var/lib/kovax/cookies"
 dir = ""
+
+[[extractor]]
+# Custom extractors — define your own JS scripts to run on pages.
+# Built-in extractors (links, forms, tables, meta, headings, images, scripts) are always available.
+# Example:
+# name = "prices"
+# description = "Extract product prices from e-commerce pages"
+# script = "(() => { return [...document.querySelectorAll('.price')].map(el => el.textContent.trim()); })()"
+# url_pattern = "*.shop.com/*"

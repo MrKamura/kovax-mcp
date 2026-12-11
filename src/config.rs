@@ -19,6 +19,19 @@ pub struct AppConfig {
     pub rate_limit: RateLimitSection,
     pub content_block: ContentBlockSection,
     pub cookies: CookieSection,
+    pub extractor: Vec<ExtractorSection>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct ExtractorSection {
+    pub name: String,
+    #[serde(default)]
+    pub description: String,
+    #[serde(default)]
+    pub script: String,
+    #[serde(default)]
+    pub url_pattern: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -388,6 +401,20 @@ impl AppConfig {
     /// Resolve cookie store directory: env var overrides config file.
     pub fn resolve_cookies_dir(&self) -> String {
         std::env::var("KOVAX_COOKIES_DIR").unwrap_or_else(|_| self.cookies.dir.clone())
+    }
+
+    /// Get custom extractor definitions from config.
+    pub fn to_extractor_defs(&self) -> Vec<crate::extractor::ExtractorDef> {
+        self.extractor
+            .iter()
+            .filter(|e| !e.name.is_empty() && !e.script.is_empty())
+            .map(|e| crate::extractor::ExtractorDef {
+                name: e.name.clone(),
+                description: e.description.clone(),
+                script: e.script.clone(),
+                url_pattern: e.url_pattern.clone(),
+            })
+            .collect()
     }
 }
 
