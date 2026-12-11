@@ -149,7 +149,8 @@ async fn cdp_navigate_and_snapshot() {
     );
 
     let snap = backend.snapshot(&tab.id).await.unwrap();
-    assert_eq!(snap.url, "https://example.com");
+    // Chrome canonicalizes the URL with a trailing slash.
+    assert_eq!(snap.url.trim_end_matches('/'), "https://example.com");
     assert!(!snap.title.is_empty(), "snapshot should have a title");
 }
 
