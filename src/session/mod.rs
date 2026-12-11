@@ -70,13 +70,20 @@ impl SessionStore {
         let shared_backend = (self.backend_factory)();
 
         // Wrap in a session-isolated backend that owns a browser context.
-        // For StubBackend (no context support), SessionBackend::new will
-        // fail and we fall back to the raw backend.
-        let backend: Arc<dyn BrowserBackend> =
-            match SessionBackend::new(shared_backend.clone()).await {
-                Ok(session_backend) => Arc::new(session_backend),
-                Err(_) => shared_backend,
-            };
+        //
+        // Real browser backends (CDP, Firefox) MUST have an isolated context:
+        // if context creation fails we refuse the session rather than silently
+        // run it in the shared context (which would leak cookies across
+        // sessions). StubBackend is the exception — it is already isolated by
+        // construction (a fresh object per session) and has no browser context
+        // to create, so it falls back to the raw backend.
+        let backend: Arc<dyn BrowserBackend> = match shared_backend.kind() {
+            crate::browser::BackendKind::Stub => shared_backend,
+            _ => {
+                let session_backend = SessionBackend::new(shared_backend.clone()).await?;
+                Arc::new(session_backend)
+            }
+        };
 
         let tab = backend.create_tab(None).await?;
 

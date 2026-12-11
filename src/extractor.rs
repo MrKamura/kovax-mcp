@@ -119,6 +119,10 @@ impl Extractor for CustomExtractor {
 /// Registry of available extractors.
 pub struct ExtractorRegistry {
     extractors: HashMap<String, Arc<dyn Extractor>>,
+    /// Names of extractors that shipped with the binary and are therefore
+    /// trusted. Tracked by provenance, not by name lookup, so a custom
+    /// extractor cannot shadow a built-in name and slip past the policy gate.
+    trusted: std::collections::HashSet<String>,
 }
 
 impl ExtractorRegistry {
@@ -126,6 +130,7 @@ impl ExtractorRegistry {
     pub fn new() -> Self {
         let mut registry = Self {
             extractors: HashMap::new(),
+            trusted: std::collections::HashSet::new(),
         };
         registry.register_builtins();
         registry
@@ -138,11 +143,29 @@ impl ExtractorRegistry {
         registry
     }
 
-    /// Register an extractor.
+    /// Register a trusted (built-in) extractor.
+    ///
+    /// Marks the extractor as trusted by provenance. Built-in extractors ship
+    /// with the binary and are allowed to run without the `allow_evaluate_js`
+    /// policy gate.
     pub fn register(&mut self, extractor: Arc<dyn Extractor>) {
         tracing::debug!("registered extractor: {}", extractor.name());
-        self.extractors
-            .insert(extractor.name().to_string(), extractor);
+        let name = extractor.name().to_string();
+        self.trusted.insert(name.clone());
+        self.extractors.insert(name, extractor);
+    }
+
+    /// Register a custom (untrusted) extractor from config.
+    ///
+    /// Custom extractors are never trusted, even if they reuse a built-in name:
+    /// the name is removed from the trusted set so a custom `links` cannot slip
+    /// past the `allow_evaluate_js` policy gate by shadowing the built-in.
+    pub fn register_custom(&mut self, extractor: Arc<dyn Extractor>) {
+        let name = extractor.name().to_string();
+        tracing::debug!("registered custom extractor: {}", name);
+        // A custom extractor with a built-in name shadows it and becomes untrusted.
+        self.trusted.remove(&name);
+        self.extractors.insert(name, extractor);
     }
 
     /// Get an extractor by name.
@@ -159,7 +182,7 @@ impl ExtractorRegistry {
                 name: e.name().to_string(),
                 description: e.description().to_string(),
                 url_pattern: e.url_pattern().map(|s| s.to_string()),
-                builtin: BUILTIN_NAMES.contains(&e.name()),
+                builtin: self.trusted.contains(e.name()),
             })
             .collect();
         infos.sort_by(|a, b| a.name.cmp(&b.name));
@@ -180,11 +203,11 @@ impl ExtractorRegistry {
 
     /// Whether an extractor is a trusted built-in preset.
     ///
-    /// Built-in extractors ship with the binary and are trusted; user-defined
-    /// extractors load arbitrary JavaScript from config and must be gated by
-    /// the `allow_evaluate_js` policy — otherwise they bypass it entirely.
+    /// Trusted by provenance (registered via `register`), not by name lookup.
+    /// A custom extractor that shadows a built-in name is NOT trusted, so it
+    /// cannot bypass the `allow_evaluate_js` policy gate.
     pub fn is_builtin(&self, extractor_name: &str) -> bool {
-        BUILTIN_NAMES.contains(&extractor_name)
+        self.trusted.contains(extractor_name)
     }
 
     /// Load custom extractors from config definitions.
@@ -201,7 +224,7 @@ impl ExtractorRegistry {
                 },
             };
             tracing::info!("loaded custom extractor: {}", ext.name);
-            self.extractors.insert(ext.name.clone(), Arc::new(ext));
+            self.register_custom(Arc::new(ext));
         }
     }
 
@@ -384,11 +407,6 @@ pub struct ExtractorDef {
     #[serde(default)]
     pub url_pattern: String,
 }
-
-/// Built-in extractor names.
-const BUILTIN_NAMES: &[&str] = &[
-    "links", "forms", "tables", "meta", "headings", "images", "scripts",
-];
 
 /// Simple glob matching for URL patterns.
 /// Supports `*` as wildcard (matches any sequence of characters).

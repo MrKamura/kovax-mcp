@@ -120,17 +120,24 @@ impl PolicyGuard {
                 .and_then(|s| s.strip_suffix(']'))
                 .unwrap_or(host);
 
-            if let Ok(addrs) =
+            // Fail closed: if DNS resolution fails we cannot prove the host is
+            // public, so we reject it. Chrome would otherwise resolve the name
+            // itself and could reach a private address.
+            let addrs =
                 tokio::net::lookup_host((lookup_host, url.port_or_known_default().unwrap_or(443)))
                     .await
-            {
-                for addr in addrs {
-                    if is_ip_private(addr.ip()) {
-                        return Err(KovaxError::PolicyDenied(format!(
-                            "host `{host}` resolves to a blocked address: {}",
-                            addr.ip()
-                        )));
-                    }
+                    .map_err(|e| {
+                        KovaxError::PolicyDenied(format!(
+                            "DNS resolution failed for `{host}`: {e} (fail closed)"
+                        ))
+                    })?;
+
+            for addr in addrs {
+                if is_ip_private(addr.ip()) {
+                    return Err(KovaxError::PolicyDenied(format!(
+                        "host `{host}` resolves to a blocked address: {}",
+                        addr.ip()
+                    )));
                 }
             }
         }
