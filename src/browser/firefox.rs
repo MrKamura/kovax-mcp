@@ -151,8 +151,8 @@ impl FirefoxBbackend {
             .await
             .map_err(|e| KovaxError::Backend(format!("failed to execute a11y script: {e}")))?;
 
-        if let Ok(elements) = serde_json::from_str::<Vec<serde_json::Value>>(&result.to_string()) {
-            if true {
+        if let Some(json_str) = result.json().as_str() {
+            if let Ok(elements) = serde_json::from_str::<Vec<serde_json::Value>>(json_str) {
                 for (idx, el) in elements.into_iter().enumerate() {
                     let ref_id = format!("e{}", idx + 1);
                     let role = el
@@ -175,6 +175,7 @@ impl FirefoxBbackend {
                 }
             }
         }
+        // End of if let Some
 
         Ok(nodes)
     }
@@ -296,7 +297,7 @@ impl BrowserBackend for FirefoxBbackend {
             .await
             .map_err(|e| KovaxError::Backend(format!("markdown extraction failed: {e}")))?;
 
-        let text = result.to_string();
+        let text = result.json().as_str().unwrap_or("(empty page)").to_string();
         Ok(text)
     }
 
