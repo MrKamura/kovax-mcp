@@ -1,0 +1,50 @@
+{
+  "timestamp": "2026-12-11T10:11:10.160589+00:00",
+  "benchmarks_run": 7,
+  "benchmarks_passed": 3,
+  "benchmarks_failed": 4,
+  "results": {
+    "token_benchmark": {
+      "success": true,
+      "display_name": "Token Efficiency"
+    },
+    "page_types": {
+      "success": true,
+      "display_name": "Page Types"
+    },
+    "latency": {
+      "success": true,
+      "display_name": "Latency"
+    },
+    "memory": {
+      "success": false,
+      "display_name": "Memory Usage"
+    },
+    "concurrent": {
+      "success": false,
+      "display_name": "Concurrent Sessions"
+    },
+    "policy_overhead": {
+      "success": false,
+      "display_name": "Policy Overhead"
+    },
+    "real_sites": {
+      "success": false,
+      "display_name": "Real Websites"
+    }
+  },
+  "key_metrics": {
+    "token_efficiency": {
+      "html_vs_a11y": 5.0,
+      "screenshot_vs_a11y": 12.1
+    },
+    "memory": {
+      "kovax_typical_mb": 185.8,
+      "playwright_mb": 150
+    },
+    "concurrent": {
+      "max_sessions": 100,
+      "memory_per_session_mb": 50
+    }
+  }
+}

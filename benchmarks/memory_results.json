@@ -1,0 +1,71 @@
+{
+  "base_memory": {
+    "binary_size_mb": 15,
+    "runtime_mb": 20,
+    "total_base_mb": 35
+  },
+  "per_session": {
+    "session_state_mb": 0.5,
+    "cookie_store_mb": 0.1,
+    "audit_log_mb": 0.2
+  },
+  "per_tab": {
+    "stub_backend_mb": 1,
+    "cdp_backend_mb": 50,
+    "cdp_backend_heavy_mb": 200,
+    "firefox_backend_mb": 80,
+    "lightpanda_backend_mb": 10
+  },
+  "scenarios": {
+    "minimal": {
+      "description": "1 session, 1 tab, stub backend",
+      "sessions": 1,
+      "tabs": 1,
+      "backend": "stub",
+      "estimated_mb": 36.8
+    },
+    "typical": {
+      "description": "1 session, 3 tabs, CDP backend",
+      "sessions": 1,
+      "tabs": 3,
+      "backend": "cdp",
+      "estimated_mb": 185.8
+    },
+    "heavy": {
+      "description": "1 session, 5 tabs, CDP backend, heavy SPAs",
+      "sessions": 1,
+      "tabs": 5,
+      "backend": "cdp",
+      "estimated_mb": 1035.8
+    },
+    "multi_session": {
+      "description": "5 sessions, 2 tabs each, CDP backend",
+      "sessions": 5,
+      "tabs": 10,
+      "backend": "cdp",
+      "estimated_mb": 539.0
+    },
+    "lightpanda": {
+      "description": "1 session, 3 tabs, Lightpanda backend",
+      "sessions": 1,
+      "tabs": 3,
+      "backend": "lightpanda",
+      "estimated_mb": 65.8
+    },
+    "firefox": {
+      "description": "1 session, 3 tabs, Firefox backend",
+      "sessions": 1,
+      "tabs": 3,
+      "backend": "firefox",
+      "estimated_mb": 275.8
+    }
+  },
+  "comparisons": {
+    "kovax_stub": 36,
+    "kovax_lightpanda": 46,
+    "kovax_cdp": 86,
+    "playwright_chromium": 150,
+    "puppeteer_chromium": 140,
+    "selenium_chrome": 160
+  }
+}

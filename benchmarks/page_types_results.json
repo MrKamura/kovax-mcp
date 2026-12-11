@@ -1,0 +1,50 @@
+{
+  "page_types": [
+    {
+      "name": "simple",
+      "a11y_chars": 189,
+      "a11y_tokens": 47,
+      "html_chars": 157,
+      "html_tokens": 39,
+      "ratio": 0.8297872340425532,
+      "interactive_elements": 0
+    },
+    {
+      "name": "complex_spa",
+      "a11y_chars": 1357,
+      "a11y_tokens": 339,
+      "html_chars": 10745,
+      "html_tokens": 2686,
+      "ratio": 7.92330383480826,
+      "interactive_elements": 18
+    },
+    {
+      "name": "form_heavy",
+      "a11y_chars": 979,
+      "a11y_tokens": 244,
+      "html_chars": 2426,
+      "html_tokens": 606,
+      "ratio": 2.4836065573770494,
+      "interactive_elements": 22
+    },
+    {
+      "name": "media_rich",
+      "a11y_chars": 641,
+      "a11y_tokens": 160,
+      "html_chars": 1693,
+      "html_tokens": 423,
+      "ratio": 2.64375,
+      "interactive_elements": 0
+    },
+    {
+      "name": "table_heavy",
+      "a11y_chars": 3213,
+      "a11y_tokens": 803,
+      "html_chars": 20206,
+      "html_tokens": 5051,
+      "ratio": 6.290161892901619,
+      "interactive_elements": 0
+    }
+  ],
+  "average_ratio": 4.034121903825897
+}

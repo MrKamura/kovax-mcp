@@ -1,0 +1,143 @@
+{
+  "policy_checks": {
+    "url_validation": {
+      "latency_us": 50,
+      "description": "HTTPS-only, private host blocking"
+    },
+    "host_allowlist": {
+      "latency_us": 30,
+      "description": "Check against allowlist/blocklist"
+    },
+    "content_block": {
+      "latency_us": 100,
+      "description": "Domain-based content blocking"
+    },
+    "rate_limit_check": {
+      "latency_us": 20,
+      "description": "Token bucket rate limit check"
+    },
+    "audit_log_write": {
+      "latency_us": 150,
+      "description": "Write audit event to log"
+    },
+    "cookie_persist": {
+      "latency_us": 200,
+      "description": "Save cookies to disk"
+    }
+  },
+  "operation_overhead": {
+    "goto": {
+      "policies": [
+        "url_validation",
+        "host_allowlist",
+        "content_block",
+        "rate_limit_check",
+        "audit_log_write"
+      ],
+      "total_overhead_us": 350,
+      "percentage_of_operation": 0.1
+    },
+    "snapshot": {
+      "policies": [
+        "rate_limit_check",
+        "audit_log_write"
+      ],
+      "total_overhead_us": 170,
+      "percentage_of_operation": 0.3
+    },
+    "click": {
+      "policies": [
+        "rate_limit_check",
+        "audit_log_write"
+      ],
+      "total_overhead_us": 170,
+      "percentage_of_operation": 0.3
+    },
+    "fill": {
+      "policies": [
+        "rate_limit_check",
+        "audit_log_write"
+      ],
+      "total_overhead_us": 170,
+      "percentage_of_operation": 0.3
+    },
+    "screenshot": {
+      "policies": [
+        "rate_limit_check",
+        "audit_log_write"
+      ],
+      "total_overhead_us": 170,
+      "percentage_of_operation": 0.1
+    }
+  },
+  "policies": {
+    "url_policy": {
+      "enabled_by_default": true,
+      "features": [
+        "HTTPS-only (allow_http = false)",
+        "Private/loopback hosts blocked",
+        "file:// blocked",
+        "Host allowlists/blocklists"
+      ],
+      "overhead": "negligible (< 1ms)"
+    },
+    "content_blocking": {
+      "enabled_by_default": false,
+      "features": [
+        "Domain-based blocking",
+        "Custom block lists",
+        "Allow list overrides"
+      ],
+      "overhead": "minimal (< 1ms)"
+    },
+    "rate_limiting": {
+      "enabled_by_default": false,
+      "features": [
+        "Per-session limits",
+        "Token bucket algorithm",
+        "Configurable limits per operation"
+      ],
+      "overhead": "negligible (< 0.1ms)"
+    },
+    "audit_logging": {
+      "enabled_by_default": false,
+      "features": [
+        "JSON-lines format",
+        "All operations logged",
+        "Async writes"
+      ],
+      "overhead": "minimal (0.1-0.2ms per operation)"
+    },
+    "cookie_persistence": {
+      "enabled_by_default": false,
+      "features": [
+        "Per-session cookie storage",
+        "Disk persistence",
+        "Session restoration"
+      ],
+      "overhead": "minimal (0.2ms per save)"
+    }
+  },
+  "comparison": {
+    "kovax": {
+      "policy_overhead_percent": 0.1,
+      "security_features": 6,
+      "description": "Policy-first, minimal overhead"
+    },
+    "playwright": {
+      "policy_overhead_percent": 0,
+      "security_features": 1,
+      "description": "No built-in policies, user-managed"
+    },
+    "puppeteer": {
+      "policy_overhead_percent": 0,
+      "security_features": 1,
+      "description": "No built-in policies, user-managed"
+    },
+    "selenium": {
+      "policy_overhead_percent": 0,
+      "security_features": 0,
+      "description": "No security features"
+    }
+  }
+}

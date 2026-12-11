@@ -1,0 +1,93 @@
+{
+  "operations": {
+    "page_load_simple": {
+      "min": 100,
+      "max": 500,
+      "avg": 300,
+      "description": "Simple page load (example.com)"
+    },
+    "page_load_complex": {
+      "min": 500,
+      "max": 3000,
+      "avg": 1500,
+      "description": "Complex page load (SPA, heavy JS)"
+    },
+    "snapshot_generation": {
+      "min": 10,
+      "max": 100,
+      "avg": 50,
+      "description": "Accessibility tree extraction"
+    },
+    "markdown_extraction": {
+      "min": 5,
+      "max": 50,
+      "avg": 25,
+      "description": "Markdown conversion"
+    },
+    "screenshot_capture": {
+      "min": 50,
+      "max": 300,
+      "avg": 150,
+      "description": "PNG screenshot capture"
+    },
+    "click_operation": {
+      "min": 10,
+      "max": 100,
+      "avg": 50,
+      "description": "Element click via ref"
+    },
+    "fill_operation": {
+      "min": 10,
+      "max": 100,
+      "avg": 50,
+      "description": "Form field fill via ref"
+    },
+    "navigation": {
+      "min": 50,
+      "max": 200,
+      "avg": 100,
+      "description": "URL navigation (same domain)"
+    },
+    "cross_domain_navigation": {
+      "min": 200,
+      "max": 1000,
+      "avg": 500,
+      "description": "URL navigation (cross domain)"
+    }
+  },
+  "workflows": {
+    "simple_interaction": {
+      "steps": [
+        "goto",
+        "snapshot",
+        "click",
+        "snapshot"
+      ],
+      "estimated_ms": 450,
+      "description": "Navigate \u2192 observe \u2192 click \u2192 observe"
+    },
+    "form_fill": {
+      "steps": [
+        "goto",
+        "snapshot",
+        "fill",
+        "fill",
+        "click",
+        "snapshot"
+      ],
+      "estimated_ms": 550,
+      "description": "Navigate \u2192 observe \u2192 fill form \u2192 submit \u2192 observe"
+    },
+    "multi_page": {
+      "steps": [
+        "goto",
+        "snapshot",
+        "click",
+        "goto",
+        "snapshot"
+      ],
+      "estimated_ms": 950,
+      "description": "Navigate \u2192 observe \u2192 click \u2192 navigate \u2192 observe"
+    }
+  }
+}

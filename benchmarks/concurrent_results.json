@@ -1,0 +1,95 @@
+{
+  "scenarios": {
+    "single_session": {
+      "sessions": 1,
+      "tabs_per_session": 1,
+      "total_tabs": 1,
+      "estimated_memory_mb": 86,
+      "estimated_cpu_percent": 5,
+      "throughput_ops_per_sec": 10
+    },
+    "few_sessions": {
+      "sessions": 3,
+      "tabs_per_session": 2,
+      "total_tabs": 6,
+      "estimated_memory_mb": 236,
+      "estimated_cpu_percent": 15,
+      "throughput_ops_per_sec": 25
+    },
+    "many_sessions": {
+      "sessions": 10,
+      "tabs_per_session": 3,
+      "total_tabs": 30,
+      "estimated_memory_mb": 736,
+      "estimated_cpu_percent": 40,
+      "throughput_ops_per_sec": 60
+    },
+    "stress_test": {
+      "sessions": 50,
+      "tabs_per_session": 5,
+      "total_tabs": 250,
+      "estimated_memory_mb": 3736,
+      "estimated_cpu_percent": 80,
+      "throughput_ops_per_sec": 150
+    }
+  },
+  "throughput": {
+    "goto": {
+      "ops_per_sec": 5,
+      "description": "Navigation operations"
+    },
+    "snapshot": {
+      "ops_per_sec": 20,
+      "description": "Accessibility tree extraction"
+    },
+    "markdown": {
+      "ops_per_sec": 40,
+      "description": "Markdown extraction"
+    },
+    "click": {
+      "ops_per_sec": 20,
+      "description": "Element click"
+    },
+    "fill": {
+      "ops_per_sec": 20,
+      "description": "Form field fill"
+    },
+    "screenshot": {
+      "ops_per_sec": 7,
+      "description": "Screenshot capture"
+    }
+  },
+  "comparisons": {
+    "kovax": {
+      "max_sessions": 100,
+      "max_tabs": 500,
+      "memory_per_session_mb": 50,
+      "description": "Rust binary, efficient session management"
+    },
+    "playwright": {
+      "max_sessions": 50,
+      "max_tabs": 200,
+      "memory_per_session_mb": 150,
+      "description": "Node.js, higher memory overhead"
+    },
+    "puppeteer": {
+      "max_sessions": 50,
+      "max_tabs": 200,
+      "memory_per_session_mb": 140,
+      "description": "Node.js, Chrome DevTools Protocol"
+    },
+    "selenium": {
+      "max_sessions": 30,
+      "max_tabs": 100,
+      "memory_per_session_mb": 160,
+      "description": "WebDriver, higher latency"
+    }
+  },
+  "isolation": {
+    "cookie_isolation": true,
+    "tab_isolation": true,
+    "session_independence": true,
+    "policy_per_session": true,
+    "rate_limit_per_session": true
+  }
+}
