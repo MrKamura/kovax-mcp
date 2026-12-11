@@ -153,7 +153,7 @@ Typical agent loop: `goto` → `snapshot` → `click`/`fill` → `markdown`.
 |---------|-----------|-------------|-----------|----------------|
 | Token efficiency | **5-12x fewer** | Screenshots | Cloud API | Screenshots |
 | Memory usage | **43-76% less** | High | N/A | High |
-| Security policies | **12 built-in** | None | Basic | None |
+| Security policies | **6 default + 6 opt-in** | None | Basic | None |
 | Binary size | **15 MB** | Python deps | Cloud | Node.js deps |
 | MCP native | ✅ | ❌ | ❌ | ✅ |
 | Self-hosted | ✅ | ✅ | ❌ | ✅ |
@@ -161,11 +161,20 @@ Typical agent loop: `goto` → `snapshot` → `click`/`fill` → `markdown`.
 **Kovax advantages:**
 - 5-12x fewer tokens (a11y tree vs screenshots)
 - 43-76% less memory (Rust + Lightpanda)
-- 12 security policies out-of-the-box (SSRF, session isolation, policy-gated JS)
 - 1.3-1.9x faster than screenshot-based agents
 - Zero dependencies (single binary)
 
-**Known limitation:** Redirect targets are checked post-hoc (after request sent). Full pre-request interception via CDP `Fetch.enable` is planned.
+**Security model:**
+- Navigation is rejected when the host is private, loopback, or link-local, or when DNS fails or returns such an address.
+- Chrome sessions each get a browser context and cannot touch another session's tabs.
+- Custom extractors run only if `evaluate_js` is enabled.
+- Redirects and script-driven navigations are checked after the request; blocking them before it is planned via CDP Fetch interception.
+- Audit, rate limits, content blocking, and cookie persistence are in the binary and off until configured.
+
+**Known limitations:**
+- Firefox sessions are not isolated (no browser context support); `session_new` on Firefox fails rather than running without isolation.
+- DNS rebinding is not prevented: Chrome resolves the name again after a redirect is allowed.
+- Pre-request redirect interception (CDP `Fetch.enable`) is planned but not yet implemented.
 
 See [`docs/COMPARISON.md`](docs/COMPARISON.md) for detailed comparison.
 

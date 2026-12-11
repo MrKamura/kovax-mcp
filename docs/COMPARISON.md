@@ -66,12 +66,22 @@
 | Redirect pre-request intercept | ⚠️ Post-hoc | ❌ | ❌ | ❌ |
 
 **Итого security features:**
-- Kovax: **12/13** (redirect intercept is post-hoc, not pre-request)
+- Kovax: **6 default + 6 opt-in** (audit, rate limit, content blocking, cookie persistence are off by default)
 - Firecrawl: 4/13 (cloud, базовые)
 - Browser Use: 1/13
 - Playwright MCP: 1/13 (session isolation only)
 
-**Known limitation:** Kovax checks redirect targets *after* the request is sent (post-hoc). Full pre-request interception requires CDP `Fetch.enable` and is planned for a future release. Until then, the policy-first claim should be qualified as "policy-first with known limitations on client-side redirects".
+**Security model (honest formulation):**
+- Navigation is rejected when the host is private, loopback, or link-local, or when DNS fails or returns such an address.
+- Chrome sessions each get a browser context and cannot touch another session's tabs.
+- Custom extractors run only if `evaluate_js` is enabled.
+- Redirects and script-driven navigations are checked after the request; blocking them before it is planned via CDP Fetch interception.
+- Audit, rate limits, content blocking, and cookie persistence are in the binary and off until configured.
+
+**Known limitations:**
+- Firefox sessions are not isolated (no browser context support); `session_new` on Firefox fails rather than running without isolation.
+- DNS rebinding is not prevented: Chrome resolves the name again after a redirect is allowed.
+- Pre-request redirect interception (CDP `Fetch.enable`) is planned but not yet implemented.
 
 ### 4. Performance
 
