@@ -393,13 +393,13 @@ impl KovaxServer {
                 // Re-check the FINAL url: Chrome follows redirects transparently,
                 // so a public URL can redirect to a private/link-local host.
                 // Resolve DNS again in case the redirect target is a hostname.
-                if let Err(err) = self
+                if let Err(_err) = self
                     .store
                     .policy()
                     .check_navigation_resolved(&result.url)
                     .await
                 {
-                    let duration = start.elapsed().as_millis() as u64;
+                    let _duration = start.elapsed().as_millis() as u64;
                     let msg = format!("redirect to blocked host: {}", result.url);
                     self.audit
                         .log_denied(&session_id, "navigate", &params.url, &msg);

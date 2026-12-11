@@ -298,7 +298,7 @@ impl BrowserBackend for CdpBackend {
         // Capture the FINAL url after any redirects. Chrome follows redirects
         // transparently, so the requested url may differ from where we landed.
         // The server re-checks this against policy to block redirect-to-private SSRF.
-        let final_url = page.url().await.unwrap_or_else(|_| url.to_string());
+        let final_url = page.url().await.unwrap_or_else(|| url.to_string());
 
         // Get title
         let title = Self::get_title(page).await;
