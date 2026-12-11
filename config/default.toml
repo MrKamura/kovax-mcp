@@ -32,6 +32,11 @@ chrome_path = ""
 headless = true
 # Additional Chrome args
 args = ["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu"]
+# Proxy server (e.g. "http://proxy:8080" or "socks5://proxy:1080")
+# Set KOVAX_PROXY env var to override
+proxy = ""
+# Bypass proxy for these hosts (comma-separated, e.g. "localhost,127.0.0.1")
+proxy_bypass = "localhost,127.0.0.1"
 
 [transport]
 # stdio | http

@@ -168,6 +168,26 @@ allow_domains = ["trusted.com"]
 dir = "./cookies"   # saves login sessions per label
 ```
 
+## Proxy support
+
+Route all browser traffic through an HTTP or SOCKS5 proxy:
+
+```bash
+# HTTP proxy
+KOVAX_PROXY=http://proxy:8080 kovax-mcp
+
+# SOCKS5 proxy
+KOVAX_PROXY=socks5://proxy:1080 kovax-mcp
+```
+
+Or in `config/default.toml`:
+
+```toml
+[backend.cdp]
+proxy = "http://proxy:8080"
+proxy_bypass = "localhost,127.0.0.1"
+```
+
 ## Environment variables
 
 | Variable | Default | Description |
@@ -177,6 +197,7 @@ dir = "./cookies"   # saves login sessions per label
 | `KOVAX_TRANSPORT` | `stdio` | Transport: `stdio` or `http` |
 | `KOVAX_PORT` | `3000` | HTTP transport port |
 | `KOVAX_BIND` | `0.0.0.0` | HTTP transport bind address |
+| `KOVAX_PROXY` | — | Proxy URL (http/socks5) |
 | `KOVAX_CONFIG` | — | Path to config file |
 | `KOVAX_AUDIT_LOG` | — | Audit log file path |
 | `KOVAX_COOKIES_DIR` | — | Cookie persistence directory |

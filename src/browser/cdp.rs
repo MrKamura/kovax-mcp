@@ -30,6 +30,10 @@ pub struct CdpConfig {
     pub args: Vec<String>,
     /// Navigation timeout in milliseconds (default 30s).
     pub navigation_timeout_ms: u64,
+    /// Proxy server URL (e.g. "http://proxy:8080" or "socks5://proxy:1080").
+    pub proxy: Option<String>,
+    /// Bypass proxy for these hosts (comma-separated patterns).
+    pub proxy_bypass: Option<String>,
 }
 
 impl Default for CdpConfig {
@@ -43,6 +47,8 @@ impl Default for CdpConfig {
                 "--disable-gpu".into(),
             ],
             navigation_timeout_ms: 30_000,
+            proxy: None,
+            proxy_bypass: None,
         }
     }
 }
@@ -88,6 +94,15 @@ impl CdpBackend {
 
         for arg in &config.args {
             builder = builder.arg(arg.as_str());
+        }
+
+        // Proxy support: --proxy-server and --proxy-bypass-list
+        if let Some(ref proxy) = config.proxy {
+            tracing::info!("using proxy: {proxy}");
+            builder = builder.arg(format!("--proxy-server={proxy}"));
+        }
+        if let Some(ref bypass) = config.proxy_bypass {
+            builder = builder.arg(format!("--proxy-bypass-list={bypass}"));
         }
 
         let browser_config = builder

@@ -16,9 +16,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Cookie MCP tools** — `get_cookies`, `set_cookies`, `clear_cookies` on `BrowserBackend` trait
 - **Cookie auto-save on session close** — cookies extracted from browser and saved to disk
 - **Cookie auto-load on session create** — cookies restored from disk when session label matches a saved profile
+- **Proxy support** — HTTP and SOCKS5 proxy via `KOVAX_PROXY` env var or `[backend.cdp] proxy` config
+- **Proxy bypass** — `proxy_bypass` config for excluding hosts from proxy
 - **macOS release builds** in CI
+- **Auto-release workflow** — binaries attached to GitHub Releases on tag push
 - Config sections: `[audit]`, `[rate_limit]`, `[content_block]`, `[cookies]` in `config/default.toml`
-- Env vars: `KOVAX_AUDIT_LOG`, `KOVAX_COOKIES_DIR`
+- Env vars: `KOVAX_AUDIT_LOG`, `KOVAX_COOKIES_DIR`, `KOVAX_PROXY`
 - **Enterprise-ready**: all Phase 2 features wired into MCP tools — rate limiting, audit logging, and content blocking are active on every `goto`, `snapshot`, `click`, `fill` call
 
 ## [0.2.0] - 2026-12-11

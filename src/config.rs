@@ -87,6 +87,10 @@ pub struct CdpSection {
     pub chrome_path: String,
     pub headless: bool,
     pub args: Vec<String>,
+    /// Proxy server URL (e.g. "http://proxy:8080" or "socks5://proxy:1080").
+    pub proxy: String,
+    /// Bypass proxy for these hosts (comma-separated).
+    pub proxy_bypass: String,
 }
 
 impl Default for CdpSection {
@@ -99,6 +103,8 @@ impl Default for CdpSection {
                 "--disable-dev-shm-usage".into(),
                 "--disable-gpu".into(),
             ],
+            proxy: String::new(),
+            proxy_bypass: String::new(),
         }
     }
 }
@@ -253,6 +259,17 @@ impl AppConfig {
             .unwrap_or(self.backend.cdp.headless)
     }
 
+    /// Resolve proxy: env var overrides config file.
+    pub fn resolve_proxy(&self) -> Option<String> {
+        std::env::var("KOVAX_PROXY").ok().or_else(|| {
+            if self.backend.cdp.proxy.is_empty() {
+                None
+            } else {
+                Some(self.backend.cdp.proxy.clone())
+            }
+        })
+    }
+
     /// Build `CdpConfig` from the config file.
     pub fn to_cdp_config(&self) -> CdpConfig {
         CdpConfig {
@@ -264,6 +281,12 @@ impl AppConfig {
             headless: self.resolve_headless(),
             args: self.backend.cdp.args.clone(),
             navigation_timeout_ms: self.policy.navigation_timeout_ms,
+            proxy: self.resolve_proxy(),
+            proxy_bypass: if self.backend.cdp.proxy_bypass.is_empty() {
+                None
+            } else {
+                Some(self.backend.cdp.proxy_bypass.clone())
+            },
         }
     }
 
