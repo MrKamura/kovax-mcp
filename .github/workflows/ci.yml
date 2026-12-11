@@ -125,6 +125,39 @@ jobs:
           LIGHTPANDA_URL: http://127.0.0.1:9222
           RUST_BACKTRACE: 1
 
+  http-smoke:
+    name: HTTP production smoke
+    runs-on: ubuntu-latest
+    needs: check
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
+
+      - name: Install Chrome
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: stable
+
+      - name: Build
+        run: cargo build --bin kovax-mcp
+
+      - name: Production HTTP smoke
+        run: python3 scripts/http_smoke.py --binary target/debug/kovax-mcp
+
   # Benchmark job removed from CI to avoid unnecessary runs on every commit.
   # Run benchmarks manually: python benchmarks/run_all.py
   # Or trigger via workflow_dispatch if needed.
