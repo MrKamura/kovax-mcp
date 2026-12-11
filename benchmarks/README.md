@@ -30,7 +30,7 @@ A screenshot-based agent typically needs 2–4 screenshots per page (full view +
 
 ## Results
 
-*Auto-updated by CI on 2026-12-11 10:27 UTC*
+*Auto-updated by CI on 2026-12-11 13:03 UTC*
 
 | Format | Chars | Tokens | vs Kovax a11y |
 |--------|------:|-------:|--------------:|
