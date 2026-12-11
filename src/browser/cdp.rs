@@ -9,9 +9,10 @@ use super::{
 use crate::error::{KovaxError, Result};
 use async_trait::async_trait;
 use chromiumoxide::browser::{Browser, BrowserConfig};
+use chromiumoxide::cdp::browser_protocol::browser::BrowserContextId;
 use chromiumoxide::cdp::browser_protocol::page::CaptureScreenshotFormat;
 use chromiumoxide::cdp::browser_protocol::target::{
-    BrowserContextId, CreateBrowserContextParams, CreateTargetParams,
+    CreateBrowserContextParams, CreateTargetParams,
 };
 use chromiumoxide::cdp::js_protocol::runtime::EvaluateParams;
 use chromiumoxide::page::{Page, ScreenshotParams};
@@ -713,7 +714,7 @@ impl BrowserBackend for CdpBackend {
             .await
             .map_err(|e| KovaxError::Backend(format!("failed to create browser context: {e}")))?;
 
-        Ok(context_id.to_string())
+        Ok(context_id.inner().clone())
     }
 
     async fn create_tab_in_context(&self, context_id: &str, url: Option<&str>) -> Result<TabInfo> {
@@ -724,10 +725,8 @@ impl BrowserBackend for CdpBackend {
 
         let initial_url = url.unwrap_or("about:blank");
 
-        // Parse context_id back to BrowserContextId
-        let ctx_id: BrowserContextId = context_id
-            .parse()
-            .map_err(|e| KovaxError::InvalidArgument(format!("invalid context id: {e}")))?;
+        // Reconstruct BrowserContextId from the stored string
+        let ctx_id = BrowserContextId::new(context_id);
 
         let params = CreateTargetParams {
             url: initial_url.to_string(),
@@ -769,9 +768,7 @@ impl BrowserBackend for CdpBackend {
             .as_ref()
             .ok_or_else(|| KovaxError::Backend("browser not initialized".into()))?;
 
-        let ctx_id: BrowserContextId = context_id
-            .parse()
-            .map_err(|e| KovaxError::InvalidArgument(format!("invalid context id: {e}")))?;
+        let ctx_id = BrowserContextId::new(context_id);
 
         browser
             .dispose_browser_context(ctx_id)

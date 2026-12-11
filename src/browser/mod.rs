@@ -8,7 +8,7 @@ pub use cdp::{CdpBackend, CdpConfig};
 pub use firefox::{FirefoxBbackend, FirefoxConfig};
 pub use stub::StubBackend;
 
-use crate::error::Result;
+use crate::error::{KovaxError, Result};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 
