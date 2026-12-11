@@ -1,5 +1,5 @@
 use anyhow::Result;
-use kovax_mcp::{AppConfig, CookieStore, KovaxServer};
+use kovax_mcp::{AppConfig, AuditLog, ContentBlocker, CookieStore, KovaxServer, RateLimiter};
 use rmcp::{
     transport::{
         stdio,
@@ -29,17 +29,47 @@ async fn main() -> Result<()> {
 
     tracing::info!("backend kind: {backend_kind}");
 
+    // Phase 2: audit, rate limiting, content blocking, cookie persistence
     let cookies_dir = config.resolve_cookies_dir();
     let cookie_store = CookieStore::new(&cookies_dir);
     if cookie_store.enabled() {
         tracing::info!("cookie persistence enabled: {cookies_dir}");
     }
 
+    let audit_path = config.resolve_audit_path();
+    let audit = AuditLog::new(audit_path.as_deref());
+    if audit.enabled() {
+        tracing::info!("audit log enabled: {:?}", audit_path);
+    }
+
+    let rate_limit_config = config.to_rate_limit_config();
+    if rate_limit_config.max_navigations_per_min > 0 {
+        tracing::info!("rate limiting enabled");
+    }
+    let rate_limiter = RateLimiter::new(rate_limit_config);
+
+    let content_block_config = config.to_content_block_config();
+    let content_blocker = ContentBlocker::new(&content_block_config);
+    if content_blocker.enabled() {
+        tracing::info!(
+            "content blocking enabled ({} domains)",
+            content_blocker.blocked_count()
+        );
+    }
+
     let server = match backend_kind.as_str() {
         "cdp" => {
             tracing::info!("using CDP backend (real Chromium)");
             let cdp_config = config.to_cdp_config();
-            KovaxServer::with_cdp_and_cookies(policy, cdp_config, cookie_store).await?
+            KovaxServer::with_full_config(
+                policy,
+                cdp_config,
+                cookie_store,
+                audit,
+                rate_limiter,
+                content_blocker,
+            )
+            .await?
         }
         _ => {
             tracing::info!("using stub backend");
