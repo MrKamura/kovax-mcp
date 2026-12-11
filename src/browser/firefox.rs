@@ -151,8 +151,8 @@ impl FirefoxBbackend {
             .await
             .map_err(|e| KovaxError::Backend(format!("failed to execute a11y script: {e}")))?;
 
-        if let Some(json_str) = result.0.as_str() {
-            if let Ok(elements) = serde_json::from_str::<Vec<serde_json::Value>>(json_str) {
+        if let Ok(elements) = serde_json::from_str::<Vec<serde_json::Value>>(&result.to_string()) {
+            if true {
                 for (idx, el) in elements.into_iter().enumerate() {
                     let ref_id = format!("e{}", idx + 1);
                     let role = el
@@ -296,8 +296,8 @@ impl BrowserBackend for FirefoxBbackend {
             .await
             .map_err(|e| KovaxError::Backend(format!("markdown extraction failed: {e}")))?;
 
-        let text = result.0.as_str().unwrap_or("(empty page)");
-        Ok(text.to_string())
+        let text = result.to_string();
+        Ok(text)
     }
 
     async fn click(&self, tab_id: &str, ref_id: &str) -> Result<()> {
@@ -545,15 +545,11 @@ impl BrowserBackend for FirefoxBbackend {
             .map(|c| PersistedCookie {
                 name: c.name,
                 value: c.value,
-                domain: c.domain,
-                path: c.path,
-                secure: c.secure,
-                http_only: c.http_only,
-                expires: if c.expiry > 0 {
-                    Some(c.expiry as f64)
-                } else {
-                    None
-                },
+                domain: c.domain.unwrap_or_default(),
+                path: c.path.unwrap_or_default(),
+                secure: c.secure.unwrap_or(false),
+                http_only: c.http_only.unwrap_or(false),
+                expires: c.expiry.filter(|e| *e > 0).map(|e| e as f64),
             })
             .collect())
     }
