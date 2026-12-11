@@ -113,8 +113,16 @@ impl PolicyGuard {
                 )));
             }
 
+            // Strip IPv6 brackets before DNS lookup so literal IPv6 hosts resolve
+            // cleanly; hostnames are unaffected.
+            let lookup_host = host
+                .strip_prefix('[')
+                .and_then(|s| s.strip_suffix(']'))
+                .unwrap_or(host);
+
             if let Ok(addrs) =
-                tokio::net::lookup_host((host, url.port_or_known_default().unwrap_or(443))).await
+                tokio::net::lookup_host((lookup_host, url.port_or_known_default().unwrap_or(443)))
+                    .await
             {
                 for addr in addrs {
                     if is_ip_private(addr.ip()) {
@@ -159,7 +167,14 @@ fn is_private_or_loopback(host: &str) -> bool {
         return true;
     }
 
-    if let Ok(ip) = h.parse::<IpAddr>() {
+    // IPv6 literals may arrive with or without brackets depending on the URL
+    // parser (`[fd00::1]` vs `fd00::1`). Strip brackets so both parse as IP.
+    let ip_str = h
+        .strip_prefix('[')
+        .and_then(|s| s.strip_suffix(']'))
+        .unwrap_or(&h);
+
+    if let Ok(ip) = ip_str.parse::<IpAddr>() {
         return is_ip_private(ip);
     }
 
@@ -261,18 +276,6 @@ mod tests {
         assert!(guard.check_navigation("https://example.com").is_ok());
         assert!(guard.check_navigation("https://api.github.com").is_ok());
         assert!(guard.check_navigation("https://evil.com").is_err());
-    }
-
-    #[test]
-    fn debug_host_str_format() {
-        for u in &["https://[::ffff:169.254.169.254]/", "https://[fd00::1]/"] {
-            let parsed = Url::parse(u).unwrap();
-            let host = parsed.host_str().unwrap();
-            eprintln!(
-                "DEBUG url={u} host_str={host:?} parses_as_ip={:?}",
-                host.parse::<IpAddr>().ok()
-            );
-        }
     }
 
     #[test]
