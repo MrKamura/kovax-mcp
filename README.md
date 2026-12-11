@@ -147,6 +147,23 @@ MCP endpoint: `http://localhost:3000/mcp`
 
 Typical agent loop: `goto` → `snapshot` → `click`/`fill` → `markdown`.
 
+## Token Efficiency
+
+Kovax observations are **5–12x cheaper** than screenshots or raw HTML:
+
+<!-- BENCHMARK_RESULTS_START -->
+*Auto-updated by CI*
+
+| Format | Tokens | vs Kovax a11y |
+|--------|-------:|--------------:|
+| Kovax a11y tree | 495 | 1.0x (baseline) |
+| Kovax markdown | 138 | 0.3x |
+| Raw HTML | 2,496 | 5.0x |
+| Screenshot × 3 (workflow) | 6,000 | **12.1x** |
+<!-- BENCHMARK_RESULTS_END -->
+
+See [`benchmarks/README.md`](benchmarks/README.md) for full methodology and results.
+
 ## Custom Extractors
 
 Extract structured data from pages using JavaScript. Built-in extractors:

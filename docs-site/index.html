@@ -120,6 +120,40 @@
       font-size: 0.95rem;
     }
 
+    /* Benchmark */
+    .benchmark-section {
+      padding: 60px 0;
+      border-top: 1px solid var(--border);
+    }
+    .benchmark-section h2 {
+      text-align: center;
+      font-size: 2rem;
+      margin-bottom: 16px;
+    }
+    .benchmark-section .subtitle {
+      text-align: center;
+      color: var(--text-muted);
+      margin-bottom: 32px;
+    }
+    .benchmark-table {
+      max-width: 700px;
+      margin: 0 auto;
+    }
+    .benchmark-table th:not(:first-child),
+    .benchmark-table td:not(:first-child) {
+      text-align: right;
+    }
+    .benchmark-table .highlight {
+      color: var(--green);
+      font-weight: 600;
+    }
+    .benchmark-note {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      margin-top: 16px;
+    }
+
     /* Code */
     .code-section {
       padding: 60px 0;
@@ -275,6 +309,29 @@
           <p>Drive real Firefox via WebDriver BiDi. Headless mode, proxy support, full cookie persistence.</p>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section class="benchmark-section" id="benchmark">
+    <div class="container">
+      <h2>⚡ Token Efficiency</h2>
+      <p class="subtitle">Kovax observations are 5–12x cheaper than screenshots or raw HTML</p>
+      <!-- BENCHMARK_RESULTS_START -->
+      <div class="benchmark-table">
+        <table>
+          <thead>
+            <tr><th>Format</th><th>Tokens</th><th>vs Kovax</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Kovax a11y tree</td><td>495</td><td>1.0x</td></tr>
+            <tr><td>Kovax markdown</td><td>138</td><td>0.3x</td></tr>
+            <tr><td>Raw HTML</td><td>2,496</td><td>5.0x</td></tr>
+            <tr><td>Screenshot × 3 (workflow)</td><td>6,000</td><td class="highlight">12.1x</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="benchmark-note">Auto-updated by CI · <a href="https://github.com/MrKamura/kovax-mcp/blob/master/benchmarks/README.md">Methodology</a></p>
+      <!-- BENCHMARK_RESULTS_END -->
     </div>
   </section>
 

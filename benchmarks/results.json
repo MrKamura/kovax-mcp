@@ -1,0 +1,36 @@
+{
+  "page": "medium-complexity article (news/blog layout)",
+  "formats": {
+    "kovax_a11y": {
+      "chars": 1980,
+      "tokens": 495
+    },
+    "kovax_markdown": {
+      "chars": 554,
+      "tokens": 138
+    },
+    "raw_html": {
+      "chars": 9984,
+      "tokens": 2496
+    },
+    "screenshot_single": {
+      "base64_bytes": 266666,
+      "image_tokens": 2000
+    },
+    "screenshot_workflow": {
+      "count": 3,
+      "total_tokens": 6000
+    }
+  },
+  "ratios": {
+    "html_vs_a11y": 5.0,
+    "screenshot1_vs_a11y": 4.0,
+    "screenshot_workflow_vs_a11y": 12.1
+  },
+  "ref_system": {
+    "interactive_elements": 24,
+    "kovax_ref_chars": 96,
+    "coordinate_chars": 720,
+    "savings_ratio": 7.5
+  }
+}
