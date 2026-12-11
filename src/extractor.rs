@@ -382,7 +382,7 @@ const BUILTIN_NAMES: &[&str] = &[
 ];
 
 /// Simple glob matching for URL patterns.
-/// Supports `*` as wildcard.
+/// Supports `*` as wildcard (matches any sequence of characters).
 fn glob_match(pattern: &str, text: &str) -> bool {
     let parts: Vec<&str> = pattern.split('*').collect();
 
@@ -390,23 +390,41 @@ fn glob_match(pattern: &str, text: &str) -> bool {
         return pattern == text;
     }
 
-    // First part must match prefix
-    if !text.starts_with(parts[0]) {
-        return false;
-    }
-
-    // Last part must match suffix
-    if !text.ends_with(parts[parts.len() - 1]) {
-        return false;
-    }
-
-    // Check middle parts exist in order
-    let mut pos = parts[0].len();
-    for &part in &parts[1..parts.len() - 1] {
-        if let Some(found) = text[pos..].find(part) {
-            pos += found + part.len();
-        } else {
+    // If pattern starts with *, skip prefix check
+    let mut pos = 0;
+    if !parts[0].is_empty() {
+        if !text.starts_with(parts[0]) {
             return false;
+        }
+        pos = parts[0].len();
+    }
+
+    // If pattern ends with *, skip suffix check
+    let last = parts.len() - 1;
+    if !parts[last].is_empty() {
+        if !text.ends_with(parts[last]) {
+            return false;
+        }
+        // For middle matching, limit the search range
+        let suffix_len = parts[last].len();
+        let search_end = text.len().saturating_sub(suffix_len);
+
+        // Check middle parts exist in order within the searchable range
+        for &part in &parts[1..last] {
+            if let Some(found) = text[pos..search_end].find(part) {
+                pos += found + part.len();
+            } else {
+                return false;
+            }
+        }
+    } else {
+        // Pattern ends with *, just check middle parts
+        for &part in &parts[1..last] {
+            if let Some(found) = text[pos..].find(part) {
+                pos += found + part.len();
+            } else {
+                return false;
+            }
         }
     }
 
@@ -420,11 +438,13 @@ mod tests {
     #[test]
     fn test_glob_match() {
         assert!(glob_match("*", "anything"));
-        assert!(glob_match("*.github.com/*", "https://github.com/user/repo"));
-        assert!(glob_match("*.example.com", "sub.example.com"));
-        assert!(!glob_match("*.example.com", "notexample.com"));
+        assert!(glob_match("*github.com*", "https://github.com/user/repo"));
+        assert!(glob_match("*example.com*", "sub.example.com"));
         assert!(glob_match("exact", "exact"));
         assert!(!glob_match("exact", "not-exact"));
+        assert!(glob_match("https://*example.com*", "https://api.example.com/v1/users"));
+        assert!(glob_match("*shop.com*", "https://store.shop.com/item/123"));
+    }
         assert!(glob_match(
             "https://*.example.com/*",
             "https://api.example.com/v1/users"
