@@ -798,9 +798,7 @@ impl BrowserBackend for CdpBackend {
             .as_ref()
             .is_some_and(|task| task.is_finished())
         {
-            return Err(KovaxError::Backend(
-                "browser handler has stopped".into(),
-            ));
+            return Err(KovaxError::Backend("browser handler has stopped".into()));
         }
         let browser = self.browser.lock().await;
         if browser.is_none() {

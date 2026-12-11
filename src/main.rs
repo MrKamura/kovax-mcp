@@ -169,10 +169,9 @@ async fn main() -> Result<()> {
                         async move {
                             match ready_server.health().await {
                                 Ok(()) => (axum::http::StatusCode::OK, "ok".to_string()),
-                                Err(err) => (
-                                    axum::http::StatusCode::SERVICE_UNAVAILABLE,
-                                    err.to_string(),
-                                ),
+                                Err(err) => {
+                                    (axum::http::StatusCode::SERVICE_UNAVAILABLE, err.to_string())
+                                }
                             }
                         }
                     }),
