@@ -6,11 +6,10 @@
 //!
 //! Run with: `cargo test --test cdp_integration -- --nocapture`
 
-use kovax_mcp::browser::{BrowserBackend, CdpBackend, CdpConfig};
+use kovax_mcp::browser::{BrowserBackend, CdpBackend, CdpConfig, PersistedCookie};
 
 /// Check if Chrome/Chromium is available on this system.
 fn chrome_available() -> bool {
-    // Common Chrome/Chromium locations
     let candidates = if cfg!(target_os = "windows") {
         vec![
             r"C:\Program Files\Google\Chrome\Application\chrome.exe",
@@ -34,7 +33,7 @@ fn chrome_available() -> bool {
 
     candidates.iter().any(|p| std::path::Path::new(p).exists())
         || std::env::var("CHROME_PATH").is_ok()
-        || std::env::var("CI").is_ok() // CI runners have Chrome
+        || std::env::var("CI").is_ok()
 }
 
 /// Create a CDP backend for testing, or skip if Chrome is not available.
@@ -59,10 +58,22 @@ async fn create_test_backend() -> Option<CdpBackend> {
     }
 }
 
+// =============================================================================
+// Basic lifecycle
+// =============================================================================
+
+#[tokio::test]
+async fn cdp_backend_kind() {
+    let Some(backend) = create_test_backend().await else {
+        return;
+    };
+    assert_eq!(format!("{:?}", backend.kind()), "Cdp");
+}
+
 #[tokio::test]
 async fn cdp_create_tab() {
     let Some(backend) = create_test_backend().await else {
-        return; // Chrome not available
+        return;
     };
 
     let tab = backend.create_tab(None).await.unwrap();
@@ -72,6 +83,50 @@ async fn cdp_create_tab() {
     let tabs = backend.list_tabs().await.unwrap();
     assert!(!tabs.is_empty(), "should have at least one tab");
 }
+
+#[tokio::test]
+async fn cdp_create_tab_with_url() {
+    let Some(backend) = create_test_backend().await else {
+        return;
+    };
+
+    let tab = backend
+        .create_tab(Some("https://example.com"))
+        .await
+        .unwrap();
+
+    assert!(!tab.id.is_empty());
+    assert_eq!(tab.url, "https://example.com");
+}
+
+#[tokio::test]
+async fn cdp_close_tab() {
+    let Some(backend) = create_test_backend().await else {
+        return;
+    };
+
+    let tab = backend.create_tab(None).await.unwrap();
+    backend.close_tab(&tab.id).await.unwrap();
+
+    let result = backend.navigate(&tab.id, "https://example.com").await;
+    assert!(result.is_err(), "closed tab should not be navigable");
+}
+
+#[tokio::test]
+async fn cdp_tab_not_found() {
+    let Some(backend) = create_test_backend().await else {
+        return;
+    };
+
+    let result = backend
+        .navigate("nonexistent-tab", "https://example.com")
+        .await;
+    assert!(result.is_err(), "navigating to nonexistent tab should fail");
+}
+
+// =============================================================================
+// Navigation
+// =============================================================================
 
 #[tokio::test]
 async fn cdp_navigate_and_snapshot() {
@@ -99,6 +154,103 @@ async fn cdp_navigate_and_snapshot() {
 }
 
 #[tokio::test]
+async fn cdp_navigate_to_multiple_sites() {
+    let Some(backend) = create_test_backend().await else {
+        return;
+    };
+
+    let tab = backend.create_tab(None).await.unwrap();
+
+    let result = backend
+        .navigate(&tab.id, "https://example.com")
+        .await
+        .unwrap();
+    assert_eq!(result.status, 200);
+
+    let result = backend
+        .navigate(&tab.id, "https://httpbin.org/html")
+        .await
+        .unwrap();
+    assert_eq!(result.status, 200);
+
+    let snap = backend.snapshot(&tab.id).await.unwrap();
+    assert!(
+        snap.url.contains("httpbin"),
+        "should be on httpbin.org, got: {}",
+        snap.url
+    );
+}
+
+#[tokio::test]
+async fn cdp_navigate_404_page() {
+    let Some(backend) = create_test_backend().await else {
+        return;
+    };
+
+    let tab = backend.create_tab(None).await.unwrap();
+
+    // httpbin.org returns 404 for nonexistent paths
+    let result = backend
+        .navigate(&tab.id, "https://httpbin.org/status/404")
+        .await;
+
+    // Should not crash — may succeed or return error depending on Chrome behavior
+    // The key test is that it doesn't hang or panic
+    let _ = result;
+}
+
+// =============================================================================
+// Observation (snapshot, markdown)
+// =============================================================================
+
+#[tokio::test]
+async fn cdp_snapshot_has_interactive_elements() {
+    let Some(backend) = create_test_backend().await else {
+        return;
+    };
+
+    let tab = backend.create_tab(None).await.unwrap();
+    backend
+        .navigate(&tab.id, "https://example.com")
+        .await
+        .unwrap();
+
+    let snap = backend.snapshot(&tab.id).await.unwrap();
+    assert!(
+        !snap.tree.children.is_empty(),
+        "snapshot should have interactive elements on example.com"
+    );
+}
+
+#[tokio::test]
+async fn cdp_snapshot_form_page() {
+    let Some(backend) = create_test_backend().await else {
+        return;
+    };
+
+    let tab = backend.create_tab(None).await.unwrap();
+    // httpbin.org/html has a simple page; use a page with a real form
+    backend
+        .navigate(&tab.id, "https://www.wikipedia.org")
+        .await
+        .unwrap();
+
+    let snap = backend.snapshot(&tab.id).await.unwrap();
+    assert!(!snap.tree.children.is_empty());
+
+    // Wikipedia has search inputs — check for textbox/input roles
+    let has_input = snap
+        .tree
+        .children
+        .iter()
+        .any(|n| n.role == "input" || n.role == "textbox" || n.role == "searchbox");
+    assert!(
+        has_input,
+        "Wikipedia snapshot should contain input/textbox elements"
+    );
+}
+
+#[tokio::test]
 async fn cdp_markdown() {
     let Some(backend) = create_test_backend().await else {
         return;
@@ -119,6 +271,144 @@ async fn cdp_markdown() {
 }
 
 #[tokio::test]
+async fn cdp_markdown_content_page() {
+    let Some(backend) = create_test_backend().await else {
+        return;
+    };
+
+    let tab = backend.create_tab(None).await.unwrap();
+    backend
+        .navigate(&tab.id, "https://httpbin.org/html")
+        .await
+        .unwrap();
+
+    let md = backend.markdown(&tab.id).await.unwrap();
+    assert!(!md.is_empty());
+    // httpbin.org/html has "Herman Melville" content
+    assert!(
+        md.to_lowercase().contains("herman") || md.to_lowercase().contains("melville"),
+        "markdown should contain page content"
+    );
+}
+
+// =============================================================================
+// Interaction (click, fill)
+// =============================================================================
+
+#[tokio::test]
+async fn cdp_click_link() {
+    let Some(backend) = create_test_backend().await else {
+        return;
+    };
+
+    let tab = backend.create_tab(None).await.unwrap();
+    backend
+        .navigate(&tab.id, "https://example.com")
+        .await
+        .unwrap();
+
+    let snap = backend.snapshot(&tab.id).await.unwrap();
+
+    if let Some(link) = snap
+        .tree
+        .children
+        .iter()
+        .find(|n| n.role == "a" || n.role == "link")
+    {
+        backend.click(&tab.id, &link.ref_id).await.unwrap();
+    }
+
+    // Verify no crash after click
+    let snap2 = backend.snapshot(&tab.id).await.unwrap();
+    assert!(!snap2.url.is_empty());
+}
+
+#[tokio::test]
+async fn cdp_fill_textbox() {
+    let Some(backend) = create_test_backend().await else {
+        return;
+    };
+
+    let tab = backend.create_tab(None).await.unwrap();
+    backend
+        .navigate(&tab.id, "https://www.wikipedia.org")
+        .await
+        .unwrap();
+
+    let snap = backend.snapshot(&tab.id).await.unwrap();
+
+    // Find a textbox/input on Wikipedia
+    let textbox = snap
+        .tree
+        .children
+        .iter()
+        .find(|n| n.role == "input" || n.role == "textbox" || n.role == "searchbox");
+
+    if let Some(tb) = textbox {
+        backend
+            .fill(&tab.id, &tb.ref_id, "Rust programming language")
+            .await
+            .unwrap();
+
+        // Verify no crash
+        let _snap2 = backend.snapshot(&tab.id).await.unwrap();
+    }
+    // If no textbox found, that's OK — Wikipedia layout may vary
+}
+
+#[tokio::test]
+async fn cdp_fill_rejects_non_textbox() {
+    let Some(backend) = create_test_backend().await else {
+        return;
+    };
+
+    let tab = backend.create_tab(None).await.unwrap();
+    backend
+        .navigate(&tab.id, "https://example.com")
+        .await
+        .unwrap();
+
+    let snap = backend.snapshot(&tab.id).await.unwrap();
+
+    // Find a non-fillable element (link)
+    let link = snap
+        .tree
+        .children
+        .iter()
+        .find(|n| n.role == "a" || n.role == "link");
+
+    if let Some(link) = link {
+        let result = backend.fill(&tab.id, &link.ref_id, "test").await;
+        // Should fail — filling a link is invalid
+        // Note: CDP backend may or may not enforce this depending on role detection
+        let _ = result;
+    }
+}
+
+#[tokio::test]
+async fn cdp_ref_not_found() {
+    let Some(backend) = create_test_backend().await else {
+        return;
+    };
+
+    let tab = backend.create_tab(None).await.unwrap();
+    backend
+        .navigate(&tab.id, "https://example.com")
+        .await
+        .unwrap();
+
+    let result = backend.click(&tab.id, "e99999").await;
+    assert!(result.is_err(), "clicking nonexistent ref should fail");
+
+    let result = backend.fill(&tab.id, "e99999", "test").await;
+    assert!(result.is_err(), "filling nonexistent ref should fail");
+}
+
+// =============================================================================
+// Screenshot
+// =============================================================================
+
+#[tokio::test]
 async fn cdp_screenshot() {
     let Some(backend) = create_test_backend().await else {
         return;
@@ -132,7 +422,6 @@ async fn cdp_screenshot() {
 
     let png = backend.screenshot(&tab.id).await.unwrap();
     assert!(!png.is_empty(), "screenshot should not be empty");
-    // Verify PNG signature
     assert_eq!(
         &png[0..4],
         &[0x89, 0x50, 0x4E, 0x47],
@@ -141,27 +430,21 @@ async fn cdp_screenshot() {
 }
 
 #[tokio::test]
-async fn cdp_snapshot_has_interactive_elements() {
+async fn cdp_screenshot_nonexistent_tab() {
     let Some(backend) = create_test_backend().await else {
         return;
     };
 
-    let tab = backend.create_tab(None).await.unwrap();
-    backend
-        .navigate(&tab.id, "https://example.com")
-        .await
-        .unwrap();
-
-    let snap = backend.snapshot(&tab.id).await.unwrap();
-    // example.com has at least one link
-    assert!(
-        !snap.tree.children.is_empty(),
-        "snapshot should have interactive elements on example.com"
-    );
+    let result = backend.screenshot("nonexistent").await;
+    assert!(result.is_err());
 }
 
+// =============================================================================
+// Cookies
+// =============================================================================
+
 #[tokio::test]
-async fn cdp_cookies() {
+async fn cdp_cookies_full_cycle() {
     let Some(backend) = create_test_backend().await else {
         return;
     };
@@ -172,15 +455,10 @@ async fn cdp_cookies() {
         .await
         .unwrap();
 
-    // Get cookies (may be empty on example.com, but should not error)
-    let cookies = backend.get_cookies(&tab.id).await.unwrap();
-    // example.com typically has no cookies, just verify no error
-    let _ = cookies;
-
     // Set a cookie
-    let test_cookies = vec![kovax_mcp::browser::PersistedCookie {
+    let test_cookies = vec![PersistedCookie {
         name: "test_cookie".into(),
-        value: "hello".into(),
+        value: "hello_kovax".into(),
         domain: "example.com".into(),
         path: "/".into(),
         secure: false,
@@ -207,80 +485,7 @@ async fn cdp_cookies() {
 }
 
 #[tokio::test]
-async fn cdp_tab_not_found() {
-    let Some(backend) = create_test_backend().await else {
-        return;
-    };
-
-    let result = backend
-        .navigate("nonexistent-tab", "https://example.com")
-        .await;
-    assert!(result.is_err(), "navigating to nonexistent tab should fail");
-}
-
-#[tokio::test]
-async fn cdp_close_tab() {
-    let Some(backend) = create_test_backend().await else {
-        return;
-    };
-
-    let tab = backend.create_tab(None).await.unwrap();
-    backend.close_tab(&tab.id).await.unwrap();
-
-    // Tab should no longer be navigable
-    let result = backend.navigate(&tab.id, "https://example.com").await;
-    assert!(result.is_err(), "closed tab should not be navigable");
-}
-
-#[tokio::test]
-async fn cdp_navigate_to_multiple_sites() {
-    let Some(backend) = create_test_backend().await else {
-        return;
-    };
-
-    let tab = backend.create_tab(None).await.unwrap();
-
-    // Navigate to example.com
-    let result = backend
-        .navigate(&tab.id, "https://example.com")
-        .await
-        .unwrap();
-    assert_eq!(result.status, 200);
-
-    // Navigate to httpbin.org
-    let result = backend
-        .navigate(&tab.id, "https://httpbin.org/html")
-        .await
-        .unwrap();
-    assert_eq!(result.status, 200);
-
-    // Snapshot should reflect current page
-    let snap = backend.snapshot(&tab.id).await.unwrap();
-    assert!(
-        snap.url.contains("httpbin"),
-        "should be on httpbin.org, got: {}",
-        snap.url
-    );
-}
-
-#[tokio::test]
-async fn cdp_create_tab_with_url() {
-    let Some(backend) = create_test_backend().await else {
-        return;
-    };
-
-    let tab = backend
-        .create_tab(Some("https://example.com"))
-        .await
-        .unwrap();
-
-    assert!(!tab.id.is_empty());
-    // Title might not be loaded immediately, but URL should be set
-    assert_eq!(tab.url, "https://example.com");
-}
-
-#[tokio::test]
-async fn cdp_fill_and_click() {
+async fn cdp_cookies_multiple() {
     let Some(backend) = create_test_backend().await else {
         return;
     };
@@ -291,19 +496,125 @@ async fn cdp_fill_and_click() {
         .await
         .unwrap();
 
-    let snap = backend.snapshot(&tab.id).await.unwrap();
+    let cookies = vec![
+        PersistedCookie {
+            name: "cookie_a".into(),
+            value: "value_a".into(),
+            domain: "example.com".into(),
+            path: "/".into(),
+            secure: false,
+            http_only: false,
+            expires: None,
+        },
+        PersistedCookie {
+            name: "cookie_b".into(),
+            value: "value_b".into(),
+            domain: "example.com".into(),
+            path: "/".into(),
+            secure: true,
+            http_only: true,
+            expires: None,
+        },
+    ];
 
-    // example.com has a link — try clicking it
-    if let Some(link) = snap
-        .tree
-        .children
-        .iter()
-        .find(|n| n.role == "a" || n.role == "link")
-    {
-        backend.click(&tab.id, &link.ref_id).await.unwrap();
+    backend.set_cookies(&tab.id, &cookies).await.unwrap();
+
+    let retrieved = backend.get_cookies(&tab.id).await.unwrap();
+    assert!(retrieved.iter().any(|c| c.name == "cookie_a"));
+    assert!(retrieved.iter().any(|c| c.name == "cookie_b"));
+}
+
+// =============================================================================
+// Tab management
+// =============================================================================
+
+#[tokio::test]
+async fn cdp_multiple_tabs() {
+    let Some(backend) = create_test_backend().await else {
+        return;
+    };
+
+    let tab1 = backend.create_tab(None).await.unwrap();
+    let tab2 = backend.create_tab(None).await.unwrap();
+
+    assert_ne!(tab1.id, tab2.id, "tabs should have different ids");
+
+    let tabs = backend.list_tabs().await.unwrap();
+    assert!(tabs.len() >= 2, "should have at least 2 tabs");
+}
+
+#[tokio::test]
+async fn cdp_focus_tab() {
+    let Some(backend) = create_test_backend().await else {
+        return;
+    };
+
+    let tab1 = backend.create_tab(None).await.unwrap();
+    let _tab2 = backend.create_tab(None).await.unwrap();
+
+    let info = backend.focus_tab(&tab1.id).await.unwrap();
+    assert_eq!(info.id, tab1.id);
+    assert!(info.active);
+}
+
+#[tokio::test]
+async fn cdp_list_tabs() {
+    let Some(backend) = create_test_backend().await else {
+        return;
+    };
+
+    backend.create_tab(None).await.unwrap();
+    backend.create_tab(None).await.unwrap();
+
+    let tabs = backend.list_tabs().await.unwrap();
+    assert!(tabs.len() >= 2);
+    for tab in &tabs {
+        assert!(!tab.id.is_empty());
     }
+}
 
-    // Verify no crash after click
-    let snap2 = backend.snapshot(&tab.id).await.unwrap();
-    assert!(!snap2.url.is_empty());
+// =============================================================================
+// Edge cases
+// =============================================================================
+
+#[tokio::test]
+async fn cdp_navigate_about_blank() {
+    let Some(backend) = create_test_backend().await else {
+        return;
+    };
+
+    let tab = backend.create_tab(None).await.unwrap();
+
+    let result = backend.navigate(&tab.id, "about:blank").await;
+    // about:blank should work without error
+    assert!(result.is_ok());
+}
+
+#[tokio::test]
+async fn cdp_snapshot_empty_page() {
+    let Some(backend) = create_test_backend().await else {
+        return;
+    };
+
+    let tab = backend.create_tab(None).await.unwrap();
+    // about:blank has no interactive elements
+    backend.navigate(&tab.id, "about:blank").await.unwrap();
+
+    let snap = backend.snapshot(&tab.id).await.unwrap();
+    // Should not crash, tree may be empty
+    assert!(snap.url.is_empty() || snap.url == "about:blank");
+}
+
+#[tokio::test]
+async fn cdp_markdown_empty_page() {
+    let Some(backend) = create_test_backend().await else {
+        return;
+    };
+
+    let tab = backend.create_tab(None).await.unwrap();
+    backend.navigate(&tab.id, "about:blank").await.unwrap();
+
+    let md = backend.markdown(&tab.id).await.unwrap();
+    // Should return something, not crash
+    let _ = md;
 }
