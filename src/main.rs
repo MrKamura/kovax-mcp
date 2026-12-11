@@ -78,18 +78,12 @@ async fn main() -> Result<()> {
             .await?
         }
         "firefox" => {
-            tracing::info!("using Firefox backend (real Firefox via WebDriver BiDi)");
-            let firefox_config = config.to_firefox_config();
-            KovaxServer::with_firefox_full_config_and_extractors(
-                policy,
-                firefox_config,
-                cookie_store,
-                audit,
-                rate_limiter,
-                content_blocker,
-                extractor_defs,
-            )
-            .await?
+            anyhow::bail!(
+                "Firefox backend is not available: session isolation requires browser \
+                 contexts (create_browser_context), which Firefox/WebDriver BiDi does not \
+                 support yet. Sessions would share a single cookie jar, violating the \
+                 isolation contract. Use KOVAX_BACKEND=cdp or KOVAX_BACKEND=stub instead."
+            );
         }
         _ => {
             tracing::info!("using stub backend");

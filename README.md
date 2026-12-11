@@ -15,7 +15,7 @@ Not a human Chrome replacement. Kovax gives agents **cheap observations** (a11y 
 | Sessions / tabs / policy | ✅ |
 | Stub browser backend | ✅ (dev / tests) |
 | CDP (Chrome / Chromium) | ✅ |
-| Firefox (WebDriver BiDi) | ✅ |
+| Firefox (WebDriver BiDi) | ⏳ unavailable (no browser context isolation) |
 | Cookie persistence | ✅ |
 | Audit log | ✅ |
 | Rate limiting | ✅ |
@@ -67,15 +67,9 @@ To use the stub backend (for testing without a real browser):
 KOVAX_BACKEND=stub kovax-mcp
 ```
 
-To use the Firefox backend (real Firefox via WebDriver BiDi):
+**Firefox backend is currently unavailable.** Session isolation requires browser contexts (`create_browser_context`), which WebDriver BiDi does not support. Selecting `KOVAX_BACKEND=firefox` will refuse to start with a clear error rather than run sessions in a shared cookie jar.
 
-```bash
-KOVAX_BACKEND=firefox kovax-mcp
-```
-
-**Requirements for Firefox backend:**
-- Firefox must be installed on the system
-- geckodriver must be running on `http://localhost:4444` (or configure Selenium Grid)
+Firefox support will be restored when BiDi user contexts (`browser.createUserContext`) are implemented.
 
 ## Visual browser mode
 
