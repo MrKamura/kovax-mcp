@@ -3,7 +3,6 @@
 //! Extractors run JavaScript in the browser context and return JSON results.
 //! They can be built-in presets or user-defined scripts loaded from config.
 
-use crate::error::{KovaxError, Result};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -61,6 +60,7 @@ impl BuiltinExtractor {
         }
     }
 
+    #[allow(dead_code)]
     fn with_pattern(
         name: &'static str,
         description: &'static str,

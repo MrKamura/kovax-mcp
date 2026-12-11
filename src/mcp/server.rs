@@ -102,12 +102,6 @@ pub struct ExtractParams {
     pub session_id: Option<String>,
 }
 
-#[derive(Debug, Deserialize, schemars::JsonSchema)]
-pub struct ExtractListParams {
-    #[serde(default)]
-    pub session_id: Option<String>,
-}
-
 #[derive(Clone)]
 pub struct KovaxServer {
     store: Arc<SessionStore>,
