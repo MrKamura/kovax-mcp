@@ -177,16 +177,39 @@ python benchmarks/real_sites.py
 
 **Примечание:** Использует эвристику для оценки a11y tokens из HTML. Реальные измерения требуют запуска Kovax с браузером.
 
-## Автоматическое обновление
+## Запуск benchmarks
 
-Benchmarks автоматически запускаются в CI и обновляют:
+### Локально
 
-1. `benchmarks/README.md` — полная таблица результатов
-2. `benchmarks/results.json` — структурированные данные
-3. `README.md` — секция "Token Efficiency"
-4. `docs-site/index.html` — секция на лендинге
+```bash
+# Запустить все benchmarks
+python benchmarks/run_all.py
 
-CI job: `.github/workflows/ci.yml` → `benchmark`
+# Запустить отдельный benchmark
+python benchmarks/token_benchmark.py
+python benchmarks/memory.py
+# ... и т.д.
+```
+
+### Через GitHub Actions (вручную)
+
+1. Зайди на страницу Actions репозитория
+2. Выбери workflow "Run Benchmarks"
+3. Нажми "Run workflow"
+4. Дождись завершения (результаты сохранятся как artifact)
+
+### Автоматически в CI
+
+**Benchmark job удалён из основного CI**, чтобы избежать лишних прогонов при каждом коммите.
+
+Benchmarks теперь запускаются:
+- **Вручную** через `workflow_dispatch` (workflow `benchmark.yml`)
+- **Локально** перед релизом или важными изменениями
+
+Если нужно обновить результаты в README/лендинге:
+1. Запусти benchmarks локально: `python benchmarks/run_all.py`
+2. Обнови README: `python benchmarks/update_readme.py`
+3. Закоммить изменения
 
 ## Структура файлов
 
