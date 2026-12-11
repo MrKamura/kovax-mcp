@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
 /// Content blocking configuration.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct ContentBlockConfig {
     /// Enable content blocking.
     pub enabled: bool,
@@ -15,16 +15,6 @@ pub struct ContentBlockConfig {
     pub extra_block_domains: Vec<String>,
     /// Domains to never block (override built-in list).
     pub allow_domains: Vec<String>,
-}
-
-impl Default for ContentBlockConfig {
-    fn default() -> Self {
-        Self {
-            enabled: false,
-            extra_block_domains: Vec::new(),
-            allow_domains: Vec::new(),
-        }
-    }
 }
 
 /// Content blocker — checks URLs against block/allow lists.

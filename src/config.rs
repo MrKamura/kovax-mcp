@@ -120,19 +120,11 @@ impl Default for TransportSection {
     }
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
 pub struct AuditSection {
     /// Path to audit log file. Empty = disabled.
     pub path: String,
-}
-
-impl Default for AuditSection {
-    fn default() -> Self {
-        Self {
-            path: String::new(),
-        }
-    }
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -157,22 +149,12 @@ impl Default for RateLimitSection {
     }
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
 pub struct ContentBlockSection {
     pub enabled: bool,
     pub extra_block_domains: Vec<String>,
     pub allow_domains: Vec<String>,
-}
-
-impl Default for ContentBlockSection {
-    fn default() -> Self {
-        Self {
-            enabled: false,
-            extra_block_domains: Vec::new(),
-            allow_domains: Vec::new(),
-        }
-    }
 }
 
 impl AppConfig {
