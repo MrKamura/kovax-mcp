@@ -52,20 +52,26 @@
 | Feature | Kovax | Browser Use | Firecrawl | Playwright MCP |
 |---------|-------|-------------|-----------|----------------|
 | HTTPS-only | ✅ | ❌ | ⚠️ | ❌ |
-| Private hosts blocked | ✅ | ❌ | ⚠️ | ❌ |
+| Private hosts blocked (literal + DNS) | ✅ | ❌ | ⚠️ | ❌ |
+| IPv6 ULA/link-local/mapped blocked | ✅ | ❌ | ❌ | ❌ |
 | file:// blocked | ✅ | ❌ | ✅ | ❌ |
 | Host allowlists | ✅ | ❌ | ⚠️ | ❌ |
 | Content blocking | ✅ | ❌ | ⚠️ | ❌ |
 | Rate limiting | ✅ | ❌ | ✅ | ❌ |
 | Audit logging | ✅ | ❌ | ⚠️ | ❌ |
 | Cookie persistence | ✅ | ⚠️ | ❌ | ⚠️ |
-| JS eval disabled | ✅ | ❌ | ✅ | ❌ |
+| JS eval gated by policy | ✅ | ❌ | ✅ | ❌ |
+| Session isolation (browser contexts) | ✅ | ❌ | ❌ | ✅ |
+| DNS fail-closed | ✅ | ❌ | ❌ | ❌ |
+| Redirect pre-request intercept | ⚠️ Post-hoc | ❌ | ❌ | ❌ |
 
 **Итого security features:**
-- Kovax: **9/9**
-- Firecrawl: 4/9 (cloud, базовые)
-- Browser Use: 1/9
-- Playwright MCP: 0/9
+- Kovax: **12/13** (redirect intercept is post-hoc, not pre-request)
+- Firecrawl: 4/13 (cloud, базовые)
+- Browser Use: 1/13
+- Playwright MCP: 1/13 (session isolation only)
+
+**Known limitation:** Kovax checks redirect targets *after* the request is sent (post-hoc). Full pre-request interception requires CDP `Fetch.enable` and is planned for a future release. Until then, the policy-first claim should be qualified as "policy-first with known limitations on client-side redirects".
 
 ### 4. Performance
 

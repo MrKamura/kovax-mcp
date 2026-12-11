@@ -153,7 +153,7 @@ Typical agent loop: `goto` → `snapshot` → `click`/`fill` → `markdown`.
 |---------|-----------|-------------|-----------|----------------|
 | Token efficiency | **5-12x fewer** | Screenshots | Cloud API | Screenshots |
 | Memory usage | **43-76% less** | High | N/A | High |
-| Security policies | **9 built-in** | None | Basic | None |
+| Security policies | **12 built-in** | None | Basic | None |
 | Binary size | **15 MB** | Python deps | Cloud | Node.js deps |
 | MCP native | ✅ | ❌ | ❌ | ✅ |
 | Self-hosted | ✅ | ✅ | ❌ | ✅ |
@@ -161,9 +161,11 @@ Typical agent loop: `goto` → `snapshot` → `click`/`fill` → `markdown`.
 **Kovax advantages:**
 - 5-12x fewer tokens (a11y tree vs screenshots)
 - 43-76% less memory (Rust + Lightpanda)
-- 9 security policies out-of-the-box
+- 12 security policies out-of-the-box (SSRF, session isolation, policy-gated JS)
 - 1.3-1.9x faster than screenshot-based agents
 - Zero dependencies (single binary)
+
+**Known limitation:** Redirect targets are checked post-hoc (after request sent). Full pre-request interception via CDP `Fetch.enable` is planned.
 
 See [`docs/COMPARISON.md`](docs/COMPARISON.md) for detailed comparison.
 
