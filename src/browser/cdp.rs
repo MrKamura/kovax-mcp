@@ -295,18 +295,23 @@ impl BrowserBackend for CdpBackend {
             })?
             .map_err(|e| KovaxError::Navigation(format!("navigation wait failed: {e}")))?;
 
+        // Capture the FINAL url after any redirects. Chrome follows redirects
+        // transparently, so the requested url may differ from where we landed.
+        // The server re-checks this against policy to block redirect-to-private SSRF.
+        let final_url = page.url().await.unwrap_or_else(|_| url.to_string());
+
         // Get title
         let title = Self::get_title(page).await;
 
         // Rebuild a11y elements
         let nodes = Self::build_a11y_elements(page).await;
 
-        handle.url = url.to_string();
+        handle.url = final_url.clone();
         handle.title = title.clone();
         handle.nodes = nodes;
 
         Ok(NavigateResult {
-            url: url.to_string(),
+            url: final_url,
             title,
             status: 200,
         })

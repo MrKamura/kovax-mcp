@@ -232,6 +232,15 @@ impl BrowserBackend for FirefoxBbackend {
             })?
             .map_err(|e| KovaxError::Navigation(format!("navigation failed: {e}")))?;
 
+        // Capture the FINAL url after any redirects (WebDriver follows them
+        // transparently). The server re-checks this against policy.
+        let final_url = driver
+            .current_url()
+            .await
+            .ok()
+            .map(|u| u.to_string())
+            .unwrap_or_else(|| url.to_string());
+
         // Get title
         let title = driver
             .title()
@@ -244,13 +253,13 @@ impl BrowserBackend for FirefoxBbackend {
         drop(pages);
         let mut pages = self.pages.lock().await;
         if let Some(handle) = pages.get_mut(tab_id) {
-            handle.url = url.to_string();
+            handle.url = final_url.clone();
             handle.title = title.clone();
             handle.nodes = nodes;
         }
 
         Ok(NavigateResult {
-            url: url.to_string(),
+            url: final_url,
             title,
             status: 200,
         })

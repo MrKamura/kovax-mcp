@@ -390,6 +390,24 @@ impl KovaxServer {
         let start = Instant::now();
         match backend.navigate(&tab_id, url.as_str()).await {
             Ok(result) => {
+                // Re-check the FINAL url: Chrome follows redirects transparently,
+                // so a public URL can redirect to a private/link-local host.
+                // Resolve DNS again in case the redirect target is a hostname.
+                if let Err(err) = self
+                    .store
+                    .policy()
+                    .check_navigation_resolved(&result.url)
+                    .await
+                {
+                    let duration = start.elapsed().as_millis() as u64;
+                    let msg = format!("redirect to blocked host: {}", result.url);
+                    self.audit
+                        .log_denied(&session_id, "navigate", &params.url, &msg);
+                    // Best-effort: navigate the tab away from the blocked target.
+                    let _ = backend.navigate(&tab_id, "about:blank").await;
+                    return Ok(tool_err(KovaxError::PolicyDenied(msg)));
+                }
+
                 let duration = start.elapsed().as_millis() as u64;
                 self.audit
                     .log_ok(&session_id, "navigate", &params.url, duration);
