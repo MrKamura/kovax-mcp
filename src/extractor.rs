@@ -442,13 +442,11 @@ mod tests {
         assert!(glob_match("*example.com*", "sub.example.com"));
         assert!(glob_match("exact", "exact"));
         assert!(!glob_match("exact", "not-exact"));
-        assert!(glob_match("https://*example.com*", "https://api.example.com/v1/users"));
-        assert!(glob_match("*shop.com*", "https://store.shop.com/item/123"));
-    }
         assert!(glob_match(
-            "https://*.example.com/*",
+            "https://*example.com*",
             "https://api.example.com/v1/users"
         ));
+        assert!(glob_match("*shop.com*", "https://store.shop.com/item/123"));
     }
 
     #[test]
