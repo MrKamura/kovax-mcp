@@ -264,6 +264,18 @@ mod tests {
     }
 
     #[test]
+    fn debug_host_str_format() {
+        for u in &["https://[::ffff:169.254.169.254]/", "https://[fd00::1]/"] {
+            let parsed = Url::parse(u).unwrap();
+            let host = parsed.host_str().unwrap();
+            eprintln!(
+                "DEBUG url={u} host_str={host:?} parses_as_ip={:?}",
+                host.parse::<IpAddr>().ok()
+            );
+        }
+    }
+
+    #[test]
     fn blocks_ipv4_mapped_metadata_endpoint() {
         // [::ffff:169.254.169.254] must be caught as the metadata endpoint.
         let guard = PolicyGuard::new(PolicyConfig::default());
