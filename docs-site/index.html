@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kovax MCP — Agent-native browser runtime</title>
+  <meta name="description" content="Secure, fast browser automation for AI agents over MCP. Rust binary, policy-first, no cloud.">
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --text-muted: #8b949e;
+      --accent: #58a6ff;
+      --accent-hover: #79c0ff;
+      --green: #3fb950;
+      --code-bg: #1c2128;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { color: var(--accent-hover); }
+    .container { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+
+    /* Hero */
+    .hero {
+      padding: 80px 0 60px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+    }
+    .hero h1 {
+      font-size: 3rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+    .hero h1 span { color: var(--accent); }
+    .hero .tagline {
+      font-size: 1.25rem;
+      color: var(--text-muted);
+      max-width: 600px;
+      margin: 0 auto 32px;
+    }
+    .badges {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 32px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+    .badge-rust { background: #dea584; color: #000; }
+    .badge-mcp { background: var(--accent); color: #000; }
+    .badge-license { background: var(--green); color: #000; }
+
+    .cta-buttons {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-block;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 1rem;
+      transition: all 0.2s;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #000;
+    }
+    .btn-primary:hover { background: var(--accent-hover); color: #000; }
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { border-color: var(--accent); }
+
+    /* Features */
+    .features {
+      padding: 60px 0;
+    }
+    .features h2 {
+      text-align: center;
+      font-size: 2rem;
+      margin-bottom: 40px;
+    }
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 24px;
+    }
+    .feature-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+    }
+    .feature-card h3 {
+      font-size: 1.1rem;
+      margin-bottom: 8px;
+      color: var(--accent);
+    }
+    .feature-card p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    /* Code */
+    .code-section {
+      padding: 60px 0;
+      border-top: 1px solid var(--border);
+    }
+    .code-section h2 {
+      text-align: center;
+      font-size: 2rem;
+      margin-bottom: 32px;
+    }
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+      overflow-x: auto;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+    code { font-family: 'SF Mono', 'Fira Code', monospace; }
+    .comment { color: #8b949e; }
+    .keyword { color: #ff7b72; }
+    .string { color: #a5d6ff; }
+    .function { color: #d2a8ff; }
+
+    /* Tools table */
+    .tools-section {
+      padding: 60px 0;
+      border-top: 1px solid var(--border);
+    }
+    .tools-section h2 {
+      text-align: center;
+      font-size: 2rem;
+      margin-bottom: 32px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      padding: 12px 16px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+    }
+    td:first-child {
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    /* Architecture */
+    .arch-section {
+      padding: 60px 0;
+      border-top: 1px solid var(--border);
+    }
+    .arch-section h2 {
+      text-align: center;
+      font-size: 2rem;
+      margin-bottom: 32px;
+    }
+    .arch-diagram {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 24px;
+      text-align: center;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.85rem;
+      line-height: 1.8;
+      white-space: pre;
+      overflow-x: auto;
+    }
+
+    /* Footer */
+    footer {
+      padding: 40px 0;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+    footer a { margin: 0 12px; }
+
+    /* Responsive */
+    @media (max-width: 640px) {
+      .hero h1 { font-size: 2rem; }
+      .hero .tagline { font-size: 1rem; }
+      .feature-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body></body>
+  <section class="hero">
+    <div class="container">
+      <h1><span>Kovax</span> MCP</h1>
+      <p class="tagline">
+        Agent-native browser runtime for AI agents. Secure, fast, policy-first.
+        One Rust binary. No cloud. No dependencies.
+      </p>
+      <div class="badges">
+        <span class="badge badge-rust">Rust</span>
+        <span class="badge badge-mcp">MCP Native</span>
+        <span class="badge badge-license">MIT License</span>
+      </div>
+      <div class="cta-buttons">
+        <a href="https://github.com/MrKamura/kovax-mcp" class="btn btn-primary">GitHub</a>
+        <a href="https://github.com/MrKamura/kovax-mcp/releases" class="btn btn-secondary">Download</a>
+        <a href="#quickstart" class="btn btn-secondary">Quick Start</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="features">
+    <div class="container">
+      <h2></h2>Why Kovax?</h2>
+      <div class="feature-grid">
+        <div class="feature-card">
+          <h3></h3>🔒 Policy-First</h3>
+          <p></p>Private networks blocked. file:// disabled. JS eval off by default. Host allowlists. Every URL checked before navigation.</p>
+        </div>
+        <div class="feature-card">
+          <h3></h3>⚡ Token-Efficient</h3>
+          <p></p>Accessibility trees and markdown instead of screenshots. Stable element refs for reliable click/fill. 10x fewer tokens.</p>
+        </div>
+        <div class="feature-card">
+          <h3></h3>🦀 One Binary</h3>
+          <p>Rust binary with zero runtime dependencies. Copy, paste, done. Works on Linux, Windows, macOS.</p>
+        </div>
+        <div class="feature-card">
+          <h3></h3>🔌 MCP Native</h3>
+          <p>Built for Model Context Protocol from day one. Works with Zed, Cursor, Claude Desktop, and any MCP host.</p>
+        </div>
+        <div class="feature-card">
+          <h3></h3>🍪 Cookie Persistence</h3>
+          <p>Login once, reuse sessions across restarts. Cookies saved per session label. No re-authentication loops.</p>
+        </div>
+        <div class="feature-card">
+          <h3></h3>🏢 Enterprise Ready</h3>
+          <p>Audit logging, rate limiting, content blocking, proxy support. On-premise deployment. Full control.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="code-section" id="quickstart">
+    <div class="container">
+      <h2></h2>Quick Start</h2>
+      <pre><code><span class="comment"># Download the binary for your platform</span>
+<span class="comment"># Then configure your MCP host (e.g. Zed):</span>
+
+{
+  <span class="string">"context_servers"</span>: {
+    <span class="string">"kovax"</span>: {
+      <span class="string">"command"</span>: <span class="string">"path/to/kovax-mcp"</span>,
+      <span class="string">"env"</span>: { <span class="string">"RUST_LOG"</span>: <span class="string">"info"</span> }
+    }
+  }
+}
+
+<span class="comment"># Or run directly:</span>
+kovax-mcp                              <span class="comment"># stdio, CDP backend, headless</span>
+KOVAX_HEADLESS=false kovax-mcp         <span class="comment"># show browser window</span>
+KOVAX_TRANSPORT=http kovax-mcp         <span class="comment"># HTTP transport on :3000</span></code></pre>
+    </div>
+  </section>
+
+  <section class="tools-section">
+    <div class="container">
+      <h2>MCP Tools</h2>
+      <table></table>
+        <thead></thead>
+          <tr><th></th>Tool</th><th>Description</th></tr>
+        </thead>
+        <tbody></tbody>
+          <tr><td></td>session_new</td><td>Create an isolated browsing session</td></tr>
+          <tr><td></td>session_list</td><td>List active sessions</td></tr>
+          <tr><td></td>session_close</td><td></td>Close a session and save cookies</td></tr>
+          <tr><td></td>goto</td><td>Navigate to URL (policy-checked, rate-limited, audited)</td></tr>
+          <tr><td></td>snapshot</td><td></td>Accessibility tree with stable element refs</td></tr>
+          <tr><td></td>markdown</td><td></td>Token-cheap page content extract</td></tr>
+          <tr><td></td>click</td><td></td>Click element by ref</td></tr>
+          <tr><td></td>fill</td><td></td>Fill textbox by ref</td></tr>
+          <tr><td>screenshot</td><td>Capture PNG screenshot</td></tr>
+          <tr><td></td>tabs / tab_focus</td><td></td>Tab management</td></tr>
+          <tr><td></td>status</td><td></td>Backend + policy summary</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="arch-section">
+    <div class="container">
+      <h2></h2>Architecture</h2>
+      <div class="arch-diagram">Agent ──MCP──► kovax-mcp ──► PolicyGuard ──► BrowserBackend
+                 │                              │
+            RateLimiter                   Stub → CDP → Servo
+            AuditLog
+            ContentBlocker
+            CookieStore</div>
+    </div>
+  </section>
+
+  <footer></footer>
+    <div class="container">
+      <p></p>
+        <a href="https://github.com/MrKamura/kovax-mcp">GitHub</a>
+        <a href="https://github.com/MrKamura/kovax-mcp/releases">Releases</a>
+        <a href="https://github.com/MrKamura/kovax-mcp/blob/master/README.md">Docs</a>
+        <a href="https://modelcontextprotocol.io">MCP Spec</a>
+      </p>
+      <p style="margin-top: 12px;">MIT License · Built with Rust</p>
+    </div>
+  </footer>
+</body>
+</html>
