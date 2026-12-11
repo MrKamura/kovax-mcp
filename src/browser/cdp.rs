@@ -23,6 +23,11 @@ use std::sync::Arc;
 use tokio::sync::{oneshot, Mutex};
 use uuid::Uuid;
 
+/// Strip leading dashes. chromiumoxide renders every switch as `--{key}`.
+fn chrome_switch(raw: &str) -> String {
+    raw.trim().trim_start_matches('-').to_string()
+}
+
 /// Configuration for the CDP backend.
 #[derive(Debug, Clone)]
 pub struct CdpConfig {
@@ -113,17 +118,26 @@ impl CdpBackend {
                 builder = builder.with_head();
             }
 
+            // chromiumoxide prefixes `--` itself. Config flags already include
+            // the dashes, so passing them through verbatim becomes `----no-sandbox`
+            // and Chrome keeps the sandbox on.
             for arg in &config.args {
-                builder = builder.arg(arg.as_str());
+                let switch = chrome_switch(arg);
+                if switch == "no-sandbox" || switch == "disable-setuid-sandbox" {
+                    builder = builder.no_sandbox();
+                }
+                if !switch.is_empty() {
+                    builder = builder.arg(switch);
+                }
             }
 
             // Proxy support: --proxy-server and --proxy-bypass-list
             if let Some(ref proxy) = config.proxy {
                 tracing::info!("using proxy: {proxy}");
-                builder = builder.arg(format!("--proxy-server={proxy}"));
+                builder = builder.arg(chrome_switch(&format!("--proxy-server={proxy}")));
             }
             if let Some(ref bypass) = config.proxy_bypass {
-                builder = builder.arg(format!("--proxy-bypass-list={bypass}"));
+                builder = builder.arg(chrome_switch(&format!("--proxy-bypass-list={bypass}")));
             }
 
             let browser_config = builder
