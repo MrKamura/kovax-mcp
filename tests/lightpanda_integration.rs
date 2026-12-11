@@ -11,21 +11,6 @@
 
 use kovax_mcp::browser::{BrowserBackend, CdpBackend, CdpConfig, PersistedCookie};
 
-/// Check if a Lightpanda CDP endpoint is reachable.
-fn lightpanda_available() -> bool {
-    // Check env var first
-    if std::env::var("LIGHTPANDA_URL").is_ok() {
-        return true;
-    }
-    // Check if CI has Lightpanda configured
-    if std::env::var("CI_LIGHTPANDA").is_ok() {
-        return true;
-    }
-    // Try to connect to default Lightpanda port
-    // We can't do async check here, so we rely on the backend creation failing gracefully
-    false
-}
-
 /// Get the Lightpanda CDP URL from environment or default.
 fn lightpanda_url() -> String {
     std::env::var("LIGHTPANDA_URL").unwrap_or_else(|_| "http://127.0.0.1:9222".into())
