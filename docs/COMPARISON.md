@@ -51,37 +51,37 @@
 
 | Feature | Kovax | Browser Use | Firecrawl | Playwright MCP |
 |---------|-------|-------------|-----------|----------------|
-| HTTPS-only | ✅ | ❌ | ⚠️ | ❌ |
-| Private hosts blocked (literal + DNS) | ✅ | ❌ | ⚠️ | ❌ |
-| IPv6 ULA/link-local/mapped blocked | ✅ | ❌ | ❌ | ❌ |
-| file:// blocked | ✅ | ❌ | ✅ | ❌ |
-| Host allowlists | ✅ | ❌ | ⚠️ | ❌ |
-| Content blocking | ✅ | ❌ | ⚠️ | ❌ |
-| Rate limiting | ✅ | ❌ | ✅ | ❌ |
-| Audit logging | ✅ | ❌ | ⚠️ | ❌ |
-| Cookie persistence | ✅ | ⚠️ | ❌ | ⚠️ |
-| JS eval gated by policy | ✅ | ❌ | ✅ | ❌ |
-| Session isolation (browser contexts) | ✅ | ❌ | ❌ | ✅ |
-| DNS fail-closed | ✅ | ❌ | ❌ | ❌ |
+| HTTPS-only | ✅ default | ❌ | ⚠️ | ❌ |
+| Private/loopback/link-local blocked (literal + DNS + IPv6) | ✅ default | ❌ | ⚠️ | ❌ |
+| DNS fail-closed | ✅ default | ❌ | ❌ | ❌ |
+| file:// blocked | ✅ default | ❌ | ✅ | ❌ |
+| Host allowlists | ⚙️ opt-in | ❌ | ⚠️ | ❌ |
+| Content blocking | ⚙️ opt-in | ❌ | ⚠️ | ❌ |
+| Rate limiting | ⚙️ opt-in | ❌ | ✅ | ❌ |
+| Audit logging | ⚙️ opt-in | ❌ | ⚠️ | ❌ |
+| Cookie persistence | ⚙️ opt-in | ⚠️ | ❌ | ⚠️ |
+| JS eval gated by policy | ✅ default | ❌ | ✅ | ❌ |
+| Session isolation (browser contexts) | ✅ Chrome only | ❌ | ❌ | ✅ |
 | Redirect pre-request intercept | ⚠️ Post-hoc | ❌ | ❌ | ❌ |
 
 **Итого security features:**
-- Kovax: **6 default + 6 opt-in** (audit, rate limit, content blocking, cookie persistence are off by default)
-- Firecrawl: 4/13 (cloud, базовые)
-- Browser Use: 1/13
-- Playwright MCP: 1/13 (session isolation only)
+- Kovax: **5 default + 5 opt-in** (private hosts, DNS fail-closed, file://, JS gate = default; allowlists, content block, rate limit, audit, cookies = opt-in)
+- Firecrawl: 4/12 (cloud, базовые)
+- Browser Use: 1/12
+- Playwright MCP: 1/12 (session isolation only)
 
 **Security model (honest formulation):**
-- Navigation is rejected when the host is private, loopback, or link-local, or when DNS fails or returns such an address.
+- Navigation is rejected when the host is private, loopback, or link-local (including IPv6 ULA/link-local/mapped), or when DNS fails or returns such an address.
 - Chrome sessions each get a browser context and cannot touch another session's tabs.
 - Custom extractors run only if `evaluate_js` is enabled.
 - Redirects and script-driven navigations are checked after the request; blocking them before it is planned via CDP Fetch interception.
-- Audit, rate limits, content blocking, and cookie persistence are in the binary and off until configured.
+- Audit, rate limits, content blocking, host allowlists, and cookie persistence are in the binary and off until configured.
 
 **Known limitations:**
 - Firefox sessions are not isolated (no browser context support); `session_new` on Firefox fails rather than running without isolation.
-- DNS rebinding is not prevented: Chrome resolves the name again after a redirect is allowed.
+- DNS rebinding is not prevented: Chrome resolves the name again on each navigation, not only after a redirect.
 - Pre-request redirect interception (CDP `Fetch.enable`) is planned but not yet implemented.
+- Remote HTTP transport has no authentication; suitable for local stdio only until auth is added.
 
 ### 4. Performance
 
@@ -153,8 +153,8 @@ A11y tree + markdown вместо скриншотов = **в 5-12 раз деш
 ### 2. Memory Efficiency (43-76%)
 Rust binary + Lightpanda support = **в 2-4 раза меньше памяти**.
 
-### 3. Security-First (9 policies)
-Policy-first design = **безопасность из коробки**, не нужно настраивать.
+### 3. Security Model
+Navigation rejection for private/loopback/link-local hosts, Chrome session isolation via browser contexts, policy-gated custom extractors. Audit, rate limiting, content blocking, and cookie persistence are available but off by default.
 
 ### 4. Performance (1.3-1.9x)
 Оптимизированный Rust runtime = **быстрее** чем Node.js/Python решения.
@@ -181,7 +181,7 @@ agent = Agent(task="...")
 **Преимущества миграции:**
 - 5-12x меньше токенов
 - 43-76% меньше памяти
-- Security policies из коробки
+- Navigation rejection + Chrome session isolation
 
 ### Из Playwright MCP
 ```javascript
@@ -210,7 +210,7 @@ result = firecrawl.scrape(url)
 
 **Преимущества миграции:**
 - Self-hosted (приватность)
-- Security policies
+- Navigation rejection + session isolation (Chrome)
 - Не зависит от cloud
 
 ## Benchmarks
@@ -228,11 +228,11 @@ result = firecrawl.scrape(url)
 **Kovax MCP** — это:
 - ✅ Самый token-efficient (5-12x меньше)
 - ✅ Самый memory-efficient (43-76% меньше)
-- ✅ Самый secure (9 policies из коробки)
+- ✅ Navigation rejection + Chrome session isolation (Firefox not isolated)
 - ✅ Самый быстрый (1.3-1.9x быстрее)
 - ✅ Самый лёгкий (15 MB binary, zero deps)
 - ✅ MCP-native (построен для AI agents)
 
-**Ideal for:** AI agents, enterprise, privacy-sensitive, high-scale deployments.
+**Ideal for:** AI agents (local stdio), privacy-sensitive self-hosted deployments.
 
-**Не ideal for:** Cloud-first teams, testing-focused workflows, Python/Node.js ecosystem lock-in.
+**Не ideal for:** Remote HTTP deployment (no auth yet), Firefox multi-session, cloud-first teams, testing-focused workflows.
