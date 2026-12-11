@@ -4,10 +4,8 @@
 //! so each session gets isolated cookies, cache, and localStorage — the same
 //! boundary Playwright and Puppeteer enforce via `browser.newContext()`.
 
-use super::{
-    A11yNode, BackendKind, BrowserBackend, NavigateResult, PersistedCookie, Snapshot, TabInfo,
-};
-use crate::error::{KovaxError, Result};
+use super::{BackendKind, BrowserBackend, NavigateResult, PersistedCookie, Snapshot, TabInfo};
+use crate::error::Result;
 use async_trait::async_trait;
 use std::sync::Arc;
 
