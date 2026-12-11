@@ -51,6 +51,22 @@ pub struct NavigateResult {
     pub status: u16,
 }
 
+/// A serializable cookie for persistence.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PersistedCookie {
+    pub name: String,
+    pub value: String,
+    pub domain: String,
+    pub path: String,
+    #[serde(default)]
+    pub secure: bool,
+    #[serde(default)]
+    pub http_only: bool,
+    /// Expiration as Unix timestamp. None = session cookie.
+    #[serde(default)]
+    pub expires: Option<f64>,
+}
+
 #[async_trait]
 pub trait BrowserBackend: Send + Sync {
     fn kind(&self) -> BackendKind;
@@ -75,6 +91,15 @@ pub trait BrowserBackend: Send + Sync {
 
     /// Capture a PNG screenshot of the tab. Returns raw bytes.
     async fn screenshot(&self, tab_id: &str) -> Result<Vec<u8>>;
+
+    /// Get all cookies for the current page.
+    async fn get_cookies(&self, tab_id: &str) -> Result<Vec<PersistedCookie>>;
+
+    /// Set cookies on the current page.
+    async fn set_cookies(&self, tab_id: &str, cookies: &[PersistedCookie]) -> Result<()>;
+
+    /// Clear all cookies.
+    async fn clear_cookies(&self, tab_id: &str) -> Result<()>;
 }
 
 pub fn format_a11y_tree(node: &A11yNode, depth: usize) -> String {

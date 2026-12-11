@@ -62,3 +62,9 @@ enabled = false
 extra_block_domains = []
 # Domains to never block (override built-in list)
 allow_domains = []
+
+[cookies]
+# Directory for cookie persistence (enables login session reuse)
+# Empty = disabled. Set KOVAX_COOKIES_DIR env var to override.
+# Example: dir = "./cookies" or dir = "/var/lib/kovax/cookies"
+dir = ""

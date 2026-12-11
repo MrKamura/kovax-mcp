@@ -1,6 +1,8 @@
 //! In-memory stub backend for development and tests (no real browser).
 
-use super::{A11yNode, BackendKind, BrowserBackend, NavigateResult, Snapshot, TabInfo};
+use super::{
+    A11yNode, BackendKind, BrowserBackend, NavigateResult, PersistedCookie, Snapshot, TabInfo,
+};
 use crate::error::{KovaxError, Result};
 use async_trait::async_trait;
 use std::collections::HashMap;
@@ -315,6 +317,21 @@ impl BrowserBackend for StubBackend {
         // Stub returns a minimal 1x1 PNG (transparent pixel).
         // Real backends return actual page screenshots.
         Ok(STUB_PNG.to_vec())
+    }
+
+    async fn get_cookies(&self, _tab_id: &str) -> Result<Vec<PersistedCookie>> {
+        // Stub: no cookies
+        Ok(Vec::new())
+    }
+
+    async fn set_cookies(&self, _tab_id: &str, _cookies: &[PersistedCookie]) -> Result<()> {
+        // Stub: no-op
+        Ok(())
+    }
+
+    async fn clear_cookies(&self, _tab_id: &str) -> Result<()> {
+        // Stub: no-op
+        Ok(())
     }
 }
 

@@ -3,7 +3,9 @@
 //! This backend launches a real Chrome/Chromium instance and controls it
 //! via the Chrome DevTools Protocol using the `chromiumoxide` crate.
 
-use super::{A11yNode, BackendKind, BrowserBackend, NavigateResult, Snapshot, TabInfo};
+use super::{
+    A11yNode, BackendKind, BrowserBackend, NavigateResult, PersistedCookie, Snapshot, TabInfo,
+};
 use crate::error::{KovaxError, Result};
 use async_trait::async_trait;
 use chromiumoxide::browser::{Browser, BrowserConfig};
@@ -526,6 +528,108 @@ impl BrowserBackend for CdpBackend {
             .screenshot(params)
             .await
             .map_err(|e| KovaxError::Backend(format!("screenshot failed: {e}")))
+    }
+
+    async fn get_cookies(&self, tab_id: &str) -> Result<Vec<PersistedCookie>> {
+        let pages = self.pages.lock().await;
+        let handle = pages
+            .get(tab_id)
+            .ok_or_else(|| KovaxError::TabNotFound(tab_id.into()))?;
+
+        let cookies = handle
+            .page
+            .get_cookies()
+            .await
+            .map_err(|e| KovaxError::Backend(format!("get_cookies failed: {e}")))?;
+
+        Ok(cookies
+            .into_iter()
+            .map(|c| PersistedCookie {
+                name: c.name,
+                value: c.value,
+                domain: c.domain,
+                path: c.path,
+                secure: c.secure,
+                http_only: c.http_only,
+                // CDP uses -1 for session cookies; convert to None
+                expires: if c.expires >= 0.0 {
+                    Some(c.expires)
+                } else {
+                    None
+                },
+            })
+            .collect())
+    }
+
+    async fn set_cookies(&self, tab_id: &str, cookies: &[PersistedCookie]) -> Result<()> {
+        let pages = self.pages.lock().await;
+        let handle = pages
+            .get(tab_id)
+            .ok_or_else(|| KovaxError::TabNotFound(tab_id.into()))?;
+
+        let params: Vec<chromiumoxide::cdp::browser_protocol::network::CookieParam> = cookies
+            .iter()
+            .map(|c| {
+                let mut p = chromiumoxide::cdp::browser_protocol::network::CookieParam::new(
+                    c.name.clone(),
+                    c.value.clone(),
+                );
+                if !c.domain.is_empty() {
+                    p.domain = Some(c.domain.clone());
+                }
+                p.path = Some(c.path.clone());
+                p.secure = Some(c.secure);
+                p.http_only = Some(c.http_only);
+                p
+            })
+            .collect();
+
+        handle
+            .page
+            .set_cookies(params)
+            .await
+            .map_err(|e| KovaxError::Backend(format!("set_cookies failed: {e}")))?;
+
+        Ok(())
+    }
+
+    async fn clear_cookies(&self, tab_id: &str) -> Result<()> {
+        let pages = self.pages.lock().await;
+        let handle = pages
+            .get(tab_id)
+            .ok_or_else(|| KovaxError::TabNotFound(tab_id.into()))?;
+
+        // Get all cookies, then delete them one by one
+        let cookies = handle
+            .page
+            .get_cookies()
+            .await
+            .map_err(|e| KovaxError::Backend(format!("clear_cookies: get failed: {e}")))?;
+
+        let delete_params: Vec<_> = cookies
+            .iter()
+            .map(|c| {
+                let mut param = chromiumoxide::cdp::browser_protocol::network::CookieParam::new(
+                    c.name.clone(),
+                    c.value.clone(),
+                );
+                param.domain = Some(c.domain.clone());
+                param.path = Some(c.path.clone());
+                chromiumoxide::cdp::browser_protocol::network::DeleteCookiesParams::from_cookie(
+                    &param,
+                )
+            })
+            .collect();
+
+        if !delete_params.is_empty() {
+            handle
+                .page
+                .delete_cookies(delete_params)
+                .await
+                .map_err(|e| KovaxError::Backend(format!("clear_cookies: delete failed: {e}")))?;
+        }
+
+        Ok(())
     }
 }
 

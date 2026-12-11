@@ -12,9 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Audit log** (`src/audit.rs`) — structured JSON-lines logging of every agent action (navigate, click, fill, snapshot) with timestamp, session, policy decision, and duration
 - **Rate limiter** (`src/ratelimit.rs`) — token bucket per session to prevent abuse; configurable max actions/min for navigate, snapshot, click, fill
 - **Content blocking** (`src/content_block.rs`) — domain-based ad/tracker blocking with built-in blocklist (40+ domains), custom block/allow lists, subdomain matching
+- **Cookie persistence** (`src/cookie_store.rs`) — save/load cookies to disk per session label for login session reuse across restarts
+- **Cookie MCP tools** — `get_cookies`, `set_cookies`, `clear_cookies` on `BrowserBackend` trait
 - **macOS release builds** in CI
-- Config sections: `[audit]`, `[rate_limit]`, `[content_block]` in `config/default.toml`
-- Env var `KOVAX_AUDIT_LOG` to set audit log path
+- Config sections: `[audit]`, `[rate_limit]`, `[content_block]`, `[cookies]` in `config/default.toml`
+- Env vars: `KOVAX_AUDIT_LOG`, `KOVAX_COOKIES_DIR`
 
 ## [0.2.0] - 2026-12-11
 

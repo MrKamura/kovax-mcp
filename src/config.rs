@@ -18,6 +18,7 @@ pub struct AppConfig {
     pub audit: AuditSection,
     pub rate_limit: RateLimitSection,
     pub content_block: ContentBlockSection,
+    pub cookies: CookieSection,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -157,6 +158,14 @@ pub struct ContentBlockSection {
     pub allow_domains: Vec<String>,
 }
 
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct CookieSection {
+    /// Directory for cookie persistence. Empty = disabled.
+    /// Set KOVAX_COOKIES_DIR env var to override.
+    pub dir: String,
+}
+
 impl AppConfig {
     /// Load config from a TOML file, falling back to defaults for missing fields.
     ///
@@ -294,6 +303,11 @@ impl AppConfig {
                 Some(self.audit.path.clone())
             }
         })
+    }
+
+    /// Resolve cookie store directory: env var overrides config file.
+    pub fn resolve_cookies_dir(&self) -> String {
+        std::env::var("KOVAX_COOKIES_DIR").unwrap_or_else(|_| self.cookies.dir.clone())
     }
 }
 
