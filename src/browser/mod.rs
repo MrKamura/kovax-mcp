@@ -86,6 +86,28 @@ pub trait BrowserBackend: Send + Sync {
 
     async fn create_tab(&self, url: Option<&str>) -> Result<TabInfo>;
 
+    /// Create a tab in an isolated browser context (separate cookies/cache).
+    /// Default implementation falls back to create_tab for backends without
+    /// context isolation support.
+    async fn create_tab_in_context(&self, _context_id: &str, url: Option<&str>) -> Result<TabInfo> {
+        self.create_tab(url).await
+    }
+
+    /// Create a new isolated browser context. Returns an opaque context ID.
+    /// Default implementation returns an error for backends without context
+    /// isolation support.
+    async fn create_browser_context(&self) -> Result<String> {
+        Err(KovaxError::Backend(
+            "browser context isolation not supported by this backend".into(),
+        ))
+    }
+
+    /// Dispose a browser context and all its tabs.
+    /// Default implementation is a no-op for backends without context support.
+    async fn dispose_browser_context(&self, _context_id: &str) -> Result<()> {
+        Ok(())
+    }
+
     async fn close_tab(&self, tab_id: &str) -> Result<()>;
 
     async fn list_tabs(&self) -> Result<Vec<TabInfo>>;

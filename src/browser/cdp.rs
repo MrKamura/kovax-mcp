@@ -8,8 +8,11 @@ use super::{
 };
 use crate::error::{KovaxError, Result};
 use async_trait::async_trait;
-use chromiumoxide::browser::{Browser, BrowserConfig};
+use chromiumoxide::browser::{
+    Browser, BrowserConfig, CreateBrowserContextParams, CreateTargetParams,
+};
 use chromiumoxide::cdp::browser_protocol::page::CaptureScreenshotFormat;
+use chromiumoxide::cdp::browser_protocol::target::BrowserContextId;
 use chromiumoxide::cdp::js_protocol::runtime::EvaluateParams;
 use chromiumoxide::page::{Page, ScreenshotParams};
 use futures::StreamExt;
@@ -692,6 +695,85 @@ impl BrowserBackend for CdpBackend {
             Some(val) => Ok(val.clone()),
             None => Ok(serde_json::Value::Null),
         }
+    }
+
+    async fn create_browser_context(&self) -> Result<String> {
+        let browser_guard = self.browser.lock().await;
+        let browser = browser_guard
+            .as_ref()
+            .ok_or_else(|| KovaxError::Backend("browser not initialized".into()))?;
+
+        let context_id = browser
+            .create_browser_context(CreateBrowserContextParams::default())
+            .await
+            .map_err(|e| KovaxError::Backend(format!("failed to create browser context: {e}")))?;
+
+        Ok(context_id.to_string())
+    }
+
+    async fn create_tab_in_context(&self, context_id: &str, url: Option<&str>) -> Result<TabInfo> {
+        let browser_guard = self.browser.lock().await;
+        let browser = browser_guard
+            .as_ref()
+            .ok_or_else(|| KovaxError::Backend("browser not initialized".into()))?;
+
+        let initial_url = url.unwrap_or("about:blank");
+
+        // Parse context_id back to BrowserContextId
+        let ctx_id: BrowserContextId = context_id
+            .parse()
+            .map_err(|e| KovaxError::InvalidArgument(format!("invalid context id: {e}")))?;
+
+        let params = CreateTargetParams {
+            url: initial_url.to_string(),
+            browser_context_id: Some(ctx_id),
+            ..Default::default()
+        };
+
+        let page = browser
+            .new_page(params)
+            .await
+            .map_err(|e| KovaxError::Backend(format!("failed to create page in context: {e}")))?;
+
+        let id = Uuid::new_v4().to_string();
+        let title = Self::get_title(&page).await;
+        let nodes = Self::build_a11y_elements(&page).await;
+
+        let mut pages = self.pages.lock().await;
+        pages.insert(
+            id.clone(),
+            PageHandle {
+                page,
+                url: initial_url.to_string(),
+                title: title.clone(),
+                nodes,
+            },
+        );
+
+        Ok(TabInfo {
+            id,
+            url: initial_url.to_string(),
+            title,
+            active: true,
+        })
+    }
+
+    async fn dispose_browser_context(&self, context_id: &str) -> Result<()> {
+        let browser_guard = self.browser.lock().await;
+        let browser = browser_guard
+            .as_ref()
+            .ok_or_else(|| KovaxError::Backend("browser not initialized".into()))?;
+
+        let ctx_id: BrowserContextId = context_id
+            .parse()
+            .map_err(|e| KovaxError::InvalidArgument(format!("invalid context id: {e}")))?;
+
+        browser
+            .dispose_browser_context(ctx_id)
+            .await
+            .map_err(|e| KovaxError::Backend(format!("failed to dispose browser context: {e}")))?;
+
+        Ok(())
     }
 }
 
