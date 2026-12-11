@@ -8,11 +8,11 @@ use super::{
 };
 use crate::error::{KovaxError, Result};
 use async_trait::async_trait;
-use chromiumoxide::browser::{
-    Browser, BrowserConfig, CreateBrowserContextParams, CreateTargetParams,
-};
+use chromiumoxide::browser::{Browser, BrowserConfig};
 use chromiumoxide::cdp::browser_protocol::page::CaptureScreenshotFormat;
-use chromiumoxide::cdp::browser_protocol::target::BrowserContextId;
+use chromiumoxide::cdp::browser_protocol::target::{
+    BrowserContextId, CreateBrowserContextParams, CreateTargetParams,
+};
 use chromiumoxide::cdp::js_protocol::runtime::EvaluateParams;
 use chromiumoxide::page::{Page, ScreenshotParams};
 use futures::StreamExt;
