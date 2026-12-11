@@ -333,6 +333,21 @@ impl BrowserBackend for StubBackend {
         // Stub: no-op
         Ok(())
     }
+
+    async fn evaluate_js(&self, tab_id: &str, _script: &str) -> Result<serde_json::Value> {
+        let tabs = self.tabs.lock().await;
+        let tab = tabs
+            .get(tab_id)
+            .ok_or_else(|| KovaxError::TabNotFound(tab_id.into()))?;
+
+        // Stub returns synthetic data based on the page
+        Ok(serde_json::json!({
+            "stub": true,
+            "url": tab.url,
+            "title": tab.title,
+            "note": "Stub backend — JS evaluation returns synthetic data",
+        }))
+    }
 }
 
 /// Minimal valid 1x1 transparent PNG for the stub backend.

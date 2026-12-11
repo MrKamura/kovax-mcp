@@ -664,6 +664,30 @@ impl BrowserBackend for CdpBackend {
 
         Ok(())
     }
+
+    async fn evaluate_js(&self, tab_id: &str, script: &str) -> Result<serde_json::Value> {
+        let pages = self.pages.lock().await;
+        let handle = pages
+            .get(tab_id)
+            .ok_or_else(|| KovaxError::TabNotFound(tab_id.into()))?;
+
+        let eval_params = EvaluateParams::builder()
+            .expression(script)
+            .return_by_value(true)
+            .build()
+            .map_err(|e| KovaxError::Backend(format!("failed to build evaluate params: {e}")))?;
+
+        let result = handle
+            .page
+            .evaluate(eval_params)
+            .await
+            .map_err(|e| KovaxError::Backend(format!("JS evaluation failed: {e}")))?;
+
+        match result.value() {
+            Some(val) => Ok(val.clone()),
+            None => Ok(serde_json::Value::Null),
+        }
+    }
 }
 
 impl Drop for CdpBackend {

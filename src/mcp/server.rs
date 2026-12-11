@@ -682,18 +682,16 @@ impl KovaxServer {
             ))));
         }
 
-        // Run the extractor script via markdown-style JS evaluation
-        // For now, we use the backend's JS evaluation capability
-        // The script is embedded in the extractor definition
+        // Execute the extractor script in the browser
+        let data = match backend.evaluate_js(&tab_id, extractor.script()).await {
+            Ok(val) => val,
+            Err(err) => return Ok(tool_err(err)),
+        };
+
         let result = ExtractResult {
             extractor: params.extractor.clone(),
             url: snap.url.clone(),
-            data: serde_json::json!({
-                "note": "Extractor script prepared. Backend JS evaluation required for execution.",
-                "script_length": extractor.script().len(),
-                "url": snap.url,
-                "title": snap.title,
-            }),
+            data,
         };
 
         json_ok(&result)

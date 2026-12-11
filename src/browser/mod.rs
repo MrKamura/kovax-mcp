@@ -103,6 +103,9 @@ pub trait BrowserBackend: Send + Sync {
 
     /// Clear all cookies.
     async fn clear_cookies(&self, tab_id: &str) -> Result<()>;
+
+    /// Execute JavaScript in the page context and return the result as JSON.
+    async fn evaluate_js(&self, tab_id: &str, script: &str) -> Result<serde_json::Value>;
 }
 
 pub fn format_a11y_tree(node: &A11yNode, depth: usize) -> String {

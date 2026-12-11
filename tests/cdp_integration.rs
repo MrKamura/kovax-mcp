@@ -618,3 +618,128 @@ async fn cdp_markdown_empty_page() {
     // Should return something, not crash
     let _ = md;
 }
+
+// =============================================================================
+// JS evaluation (extractor support)
+// =============================================================================
+
+#[tokio::test]
+async fn cdp_evaluate_js_simple() {
+    let Some(backend) = create_test_backend().await else {
+        return;
+    };
+
+    let tab = backend.create_tab(None).await.unwrap();
+    backend
+        .navigate(&tab.id, "https://example.com")
+        .await
+        .unwrap();
+
+    let result = backend
+        .evaluate_js(&tab.id, "document.title")
+        .await
+        .unwrap();
+
+    assert!(
+        result
+            .as_str()
+            .unwrap_or("")
+            .to_lowercase()
+            .contains("example"),
+        "JS should return page title, got: {result}"
+    );
+}
+
+#[tokio::test]
+async fn cdp_evaluate_js_returns_json() {
+    let Some(backend) = create_test_backend().await else {
+        return;
+    };
+
+    let tab = backend.create_tab(None).await.unwrap();
+    backend
+        .navigate(&tab.id, "https://example.com")
+        .await
+        .unwrap();
+
+    // Extract links as JSON
+    let script = r#"(() => {
+        const links = [];
+        document.querySelectorAll('a[href]').forEach(a => {
+            links.push({ href: a.href, text: (a.textContent || '').trim() });
+        });
+        return JSON.stringify(links);
+    })()"#;
+
+    let result = backend.evaluate_js(&tab.id, script).await.unwrap();
+
+    // Result should be a string (JSON)
+    if let Some(json_str) = result.as_str() {
+        let parsed: Vec<serde_json::Value> = serde_json::from_str(json_str).unwrap();
+        assert!(
+            !parsed.is_empty(),
+            "example.com should have at least one link"
+        );
+    }
+}
+
+#[tokio::test]
+async fn cdp_evaluate_js_extracts_meta() {
+    let Some(backend) = create_test_backend().await else {
+        return;
+    };
+
+    let tab = backend.create_tab(None).await.unwrap();
+    backend
+        .navigate(&tab.id, "https://example.com")
+        .await
+        .unwrap();
+
+    let script = r#"(() => {
+        return JSON.stringify({
+            title: document.title,
+            lang: document.documentElement.lang || '',
+            h1: document.querySelector('h1') ? document.querySelector('h1').textContent.trim() : ''
+        });
+    })()"#;
+
+    let result = backend.evaluate_js(&tab.id, script).await.unwrap();
+
+    if let Some(json_str) = result.as_str() {
+        let meta: serde_json::Value = serde_json::from_str(json_str).unwrap();
+        assert!(meta.get("title").is_some());
+        assert!(
+            meta["title"]
+                .as_str()
+                .unwrap_or("")
+                .to_lowercase()
+                .contains("example"),
+            "meta title should contain 'example'"
+        );
+    }
+}
+
+#[tokio::test]
+async fn cdp_evaluate_js_nonexistent_tab() {
+    let Some(backend) = create_test_backend().await else {
+        return;
+    };
+
+    let result = backend.evaluate_js("nonexistent", "1+1").await;
+    assert!(result.is_err());
+}
+
+#[tokio::test]
+async fn cdp_evaluate_js_on_blank_page() {
+    let Some(backend) = create_test_backend().await else {
+        return;
+    };
+
+    let tab = backend.create_tab(None).await.unwrap();
+    // Don't navigate — use about:blank
+
+    let result = backend.evaluate_js(&tab.id, "document.title").await;
+
+    // Should not crash, may return empty string
+    let _ = result;
+}

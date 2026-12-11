@@ -607,4 +607,23 @@ impl BrowserBackend for FirefoxBbackend {
 
         Ok(())
     }
+
+    async fn evaluate_js(&self, tab_id: &str, script: &str) -> Result<serde_json::Value> {
+        let _pages = self.pages.lock().await;
+        let _handle = _pages
+            .get(tab_id)
+            .ok_or_else(|| KovaxError::TabNotFound(tab_id.into()))?;
+
+        let driver_guard = self.driver.lock().await;
+        let driver = driver_guard
+            .as_ref()
+            .ok_or_else(|| KovaxError::Backend("driver not initialized".into()))?;
+
+        let result = driver
+            .execute(script, [])
+            .await
+            .map_err(|e| KovaxError::Backend(format!("JS evaluation failed: {e}")))?;
+
+        Ok(result.json().clone())
+    }
 }
