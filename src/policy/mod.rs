@@ -2,7 +2,7 @@
 
 use crate::error::{KovaxError, Result};
 use serde::{Deserialize, Serialize};
-use std::net::{IpAddr, Ipv4Addr};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use url::Url;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
