@@ -81,6 +81,49 @@ jobs:
         env:
           RUST_BACKTRACE: 1
 
+  lightpanda-integration:
+    name: Lightpanda Integration Tests
+    runs-on: ubuntu-latest
+    needs: check
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-lightpanda-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
+
+      - name: Install Lightpanda
+        run: |
+          curl -fsSL https://github.com/lightpanda-io/lightpanda/releases/latest/download/lightpanda-x86_64-unknown-linux-gnu.tar.gz | tar xz
+          sudo mv lightpanda /usr/local/bin/
+          lightpanda --version || true
+
+      - name: Start Lightpanda
+        run: |
+          lightpanda serve --host 127.0.0.1 --port 9222 &
+          sleep 3
+          # Verify Lightpanda is running
+          curl -s http://127.0.0.1:9222/json/version || echo "Lightpanda status check failed"
+        env:
+          RUST_BACKTRACE: 1
+
+      - name: Run Lightpanda integration tests
+        run: cargo test --test lightpanda_integration -- --nocapture --test-threads=1
+        env:
+          LIGHTPANDA_URL: http://127.0.0.1:9222
+          RUST_BACKTRACE: 1
+
   release-linux:
     name: Release (Linux)
     runs-on: ubuntu-latest
