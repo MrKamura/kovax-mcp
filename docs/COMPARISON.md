@@ -8,69 +8,60 @@ Positioning of Kovax MCP against alternative solutions for browser automation wi
 |----------|---------------|-------------|-----------|----------------|
 | **Type** | MCP server | Python library | Cloud API | MCP server |
 | **Tokens** | ✅ 5-12x fewer | ❌ Screenshots | ⚠️ Depends | ❌ Screenshots |
-| **Memory** | ✅ 43-76% less | ❌ High | N/A (cloud) | ❌ High |
-| **Security** | ✅ 6 policies | ❌ None | ⚠️ Basic | ❌ None |
-| **Speed** | ✅ 1.3-1.9x | ❌ Slower | ⚠️ Network | ❌ Slower |
+| **Memory** | ✅ Lower (see note) | ❌ High | N/A (cloud) | ❌ High |
+| **Security** | ✅ 5 default + 5 opt-in | ❌ None | ⚠️ Basic | ❌ None |
+| **Speed** | See note | ❌ Slower | ⚠️ Network | ❌ Slower |
 | **Size** | ✅ 15 MB binary | ❌ Python deps | N/A | ❌ Node.js deps |
 | **MCP native** | ✅ Yes | ❌ No | ❌ No | ✅ Yes |
 | **Self-hosted** | ✅ Yes | ✅ Yes | ❌ Cloud only | ✅ Yes |
 | **No cloud** | ✅ Fully | ✅ Yes | ❌ No | ✅ Yes |
 
+> **Note on memory and speed numbers:** Previous versions of this document cited specific figures (e.g. "43-76% less memory", "1.3-1.9x faster"). These were estimates from `benchmarks/memory_results.json` and `benchmarks/latency_results.json`, not measured benchmarks against the listed competitors. They have been removed. The token efficiency figures (5-12x) are reproducible via `benchmarks/token_benchmark.py` and compare observation formats, not competitors directly.
+
 ## Detailed Comparison
 
 ### 1. Token Efficiency
 
-| Solution | Observation Format | Tokens/page | vs Kovax |
-|---------|-------------------|-------------|----------|
-| **Kovax** | A11y tree + markdown | ~500 | 1.0x (baseline) |
-| Browser Use | Screenshots | ~6,000 | **12x more** |
-| Firecrawl | Markdown (cloud) | ~2,000 | **4x more** |
-| Playwright MCP | Screenshots + DOM | ~5,000 | **10x more** |
+| Solution | Observation Format | Relative cost |
+|---------|-------------------|---------------|
+| **Kovax** | A11y tree + markdown | 1.0x (baseline) |
+| Browser Use | Screenshots | ~12x more |
+| Firecrawl | Markdown (cloud) | ~4x more |
+| Playwright MCP | Screenshots + DOM | ~10x more |
 
-**Why Kovax is better:**
+**Why Kovax is cheaper:**
 - A11y tree instead of screenshots — text instead of images
 - Markdown extraction — even more compact
-- Stable refs instead of coordinates — 7.5x savings on clicks
+- Stable refs instead of coordinates — fewer tokens per interaction
+
+Reproduce: `python benchmarks/token_benchmark.py`
 
 ### 2. Memory Usage
 
-| Solution | 1 session, 1 tab | 10 sessions | vs Kovax |
-|---------|------------------|-------------|----------|
-| **Kovax + Chrome** | 86 MB | 736 MB | 1.0x (baseline) |
-| **Kovax + Lightpanda** | 46 MB | 436 MB | **47% less** |
-| Browser Use | ~150 MB | ~1,200 MB | **74% more** |
-| Playwright MCP | ~150 MB | ~1,200 MB | **74% more** |
-| Firecrawl | N/A (cloud) | N/A | N/A |
+Kovax runs as a single Rust binary (15 MB) with one shared Chrome process. Each session gets an isolated browser context (CDP) rather than a separate process, so memory scales with the number of open tabs, not sessions.
 
-**Why Kovax is better:**
-- Rust binary — minimal overhead
-- Lightpanda support — 16x lighter than Chrome
-- Efficient session management
+For comparison: Playwright and Puppeteer each launch a separate Chromium process per browser instance. Kovax + Lightpanda connects to a browser that is ~16x lighter than Chrome.
+
+Specific memory figures require measured benchmarks against each competitor and are not cited here.
 
 ### 3. Security Features
 
 | Feature | Kovax | Browser Use | Firecrawl | Playwright MCP |
 |---------|-------|-------------|-----------|----------------|
-| HTTPS-only | ✅ default | ❌ | ⚠️ | ❌ |
-| Private/loopback/link-local blocked (literal + DNS + IPv6) | ✅ default | ❌ | ⚠️ | ❌ |
-| DNS fail-closed | ✅ default | ❌ | ❌ | ❌ |
-| file:// blocked | ✅ default | ❌ | ✅ | ❌ |
-| Host allowlists | ⚙️ opt-in | ❌ | ⚠️ | ❌ |
-| Content blocking | ⚙️ opt-in | ❌ | ⚠️ | ❌ |
-| Rate limiting | ⚙️ opt-in | ❌ | ✅ | ❌ |
-| Audit logging | ⚙️ opt-in | ❌ | ⚠️ | ❌ |
-| Cookie persistence | ⚙️ opt-in | ⚠️ | ❌ | ⚠️ |
-| JS eval gated by policy | ✅ default | ❌ | ✅ | ❌ |
+| **Default (on):** | | | | |
+| HTTPS-only | ✅ | ❌ | ⚠️ | ❌ |
+| Private/loopback/link-local blocked (literal + DNS + IPv6) | ✅ | ❌ | ⚠️ | ❌ |
+| file:// blocked | ✅ | ❌ | ✅ | ❌ |
+| JS eval gated by policy | ✅ | ❌ | ✅ | ❌ |
 | Session isolation (browser contexts) | ✅ Chrome only | ❌ | ❌ | ✅ |
-| Redirect pre-request intercept | ⚠️ Post-hoc | ❌ | ❌ | ❌ |
+| **Opt-in (off by default):** | | | | |
+| Host allowlists | ⚙️ | ❌ | ⚠️ | ❌ |
+| Audit logging | ⚙️ | ❌ | ⚠️ | ❌ |
+| Rate limiting | ⚙️ | ❌ | ✅ | ❌ |
+| Content blocking | ⚙️ | ❌ | ⚠️ | ❌ |
+| Cookie persistence | ⚙️ | ⚠️ | ❌ | ⚠️ |
 
-**Total security features:**
-- Kovax: **5 default + 5 opt-in** (private hosts, DNS fail-closed, file://, JS gate = default; allowlists, content block, rate limit, audit, cookies = opt-in)
-- Firecrawl: 4/12 (cloud, basic)
-- Browser Use: 1/12
-- Playwright MCP: 1/12 (session isolation only)
-
-**Security model (honest formulation):**
+**Security model:**
 - Navigation is rejected when the host is private, loopback, or link-local (including IPv6 ULA/link-local/mapped), or when DNS fails or returns such an address.
 - Chrome sessions each get a browser context and cannot touch another session's tabs.
 - Custom extractors run only if `evaluate_js` is enabled.
@@ -78,21 +69,13 @@ Positioning of Kovax MCP against alternative solutions for browser automation wi
 - Audit, rate limits, content blocking, host allowlists, and cookie persistence are in the binary and off until configured.
 
 **Known limitations:**
-- Firefox sessions are not isolated (no browser context support); `session_new` on Firefox fails rather than running without isolation.
-- DNS rebinding is not prevented: Chrome resolves the name again on each navigation, not only after a redirect.
-- Pre-request redirect interception (CDP `Fetch.enable`) is planned but not yet implemented.
-- Remote HTTP transport has no authentication; suitable for local stdio only until auth is added.
+- Firefox backend is unavailable: WebDriver BiDi does not support browser contexts, so sessions cannot be isolated. `KOVAX_BACKEND=firefox` refuses to start.
+- DNS rebinding is not prevented: Chrome resolves the hostname on every navigation (including the first `goto`), not only after a redirect. An attacker controlling DNS can return a different address on each lookup.
+- Pre-request redirect interception (CDP `Fetch.enable`) is planned but not yet implemented. Redirects are currently checked post-hoc.
 
 ### 4. Performance
 
-| Operation | Kovax | Browser Use | Playwright MCP |
-|----------|-------|-------------|----------------|
-| Page load | 300ms | 500ms | 400ms |
-| Snapshot | 50ms | 150ms (screenshot) | 100ms |
-| Click | 50ms | 100ms | 80ms |
-| **Workflow (goto→snapshot→click)** | **450ms** | **900ms** | **680ms** |
-
-**Speedup:** Kovax is **1.5-2x faster**
+Performance comparisons require measured benchmarks under identical conditions against each competitor. Previous estimates have been removed. Kovax's architectural advantages (Rust runtime, single binary, a11y tree instead of screenshots) suggest lower latency, but specific multipliers are not cited without reproducible measurements.
 
 ### 5. Deployment
 
@@ -104,6 +87,8 @@ Positioning of Kovax MCP against alternative solutions for browser automation wi
 | Self-hosted | ✅ | ✅ | ❌ | ✅ |
 | Offline | ✅ | ✅ | ❌ | ✅ |
 | Docker | ✅ | ✅ | ❌ | ✅ |
+| HTTP auth | ✅ Bearer token | N/A | N/A | N/A |
+| Health probes | ✅ /health /ready | N/A | N/A | N/A |
 
 ### 6. Use Cases
 
@@ -113,126 +98,37 @@ Positioning of Kovax MCP against alternative solutions for browser automation wi
 | Web scraping | ✅ | ✅ | ✅ Optimized | ✅ |
 | Form automation | ✅ | ✅ | ❌ | ✅ |
 | Testing | ⚠️ | ⚠️ | ❌ | ✅ Optimized |
-| Enterprise | ✅ Policy-first | ❌ | ⚠️ | ❌ |
 | Privacy-sensitive | ✅ Self-hosted | ✅ | ❌ Cloud | ✅ |
-| High-scale | ✅ Lightpanda | ❌ | ✅ Cloud | ❌ |
 
 ## Positioning
 
 ### Kovax MCP — who is it for?
 
-**Ideal use cases:**
 1. **AI agents** — that need cheap observations (a11y tree instead of screenshots)
-2. **Enterprise** — that need security policies and audit logs
-3. **Privacy-sensitive** — that need self-hosted without cloud
-4. **High-scale** — that need a lightweight browser (Lightpanda)
-5. **MCP-first** — that need a native MCP server
+2. **Privacy-sensitive** — that need self-hosted without cloud
+3. **MCP-first** — that need a native MCP server
 
 ### When to choose alternatives?
 
-**Browser Use:**
-- Already using Python ecosystem
-- Don't need security policies
-- Willing to accept slower speed and higher token costs
+**Browser Use:** Already using Python ecosystem, don't need security policies.
 
-**Firecrawl:**
-- Need a cloud scraping API
-- Privacy and self-hosting are not important
-- Willing to pay for convenience
+**Firecrawl:** Need a cloud scraping API, privacy is not important.
 
-**Playwright MCP:**
-- Need testing (not agent browsing)
-- Already using Playwright
-- Don't need security policies
-
-## Key Advantages of Kovax
-
-### 1. Token Efficiency (5-12x)
-A11y tree + markdown instead of screenshots = **5-12x cheaper** for LLM.
-
-### 2. Memory Efficiency (43-76%)
-Rust binary + Lightpanda support = **2-4x less memory**.
-
-### 3. Security Model
-Navigation rejection for private/loopback/link-local hosts, Chrome session isolation via browser contexts, policy-gated custom extractors. Audit, rate limiting, content blocking, and cookie persistence are available but off by default.
-
-### 4. Performance (1.3-1.9x)
-Optimized Rust runtime = **faster** than Node.js/Python solutions.
-
-### 5. Zero Dependencies
-Single 15 MB binary = **no need to install** Python/Node.js.
-
-### 6. MCP Native
-Built for MCP from day one = **native integration** with AI agents.
-
-## Migration from Competitors
-
-### From Browser Use
-```python
-# Before (Browser Use)
-from browser_use import Agent
-agent = Agent(task="...")
-
-# After (Kovax MCP)
-# Kovax works via MCP — no Python code needed
-# Agent calls Kovax tools directly
-```
-
-**Migration advantages:**
-- 5-12x fewer tokens
-- 43-76% less memory
-- Navigation rejection + Chrome session isolation
-
-### From Playwright MCP
-```javascript
-// Before (Playwright MCP)
-const { chromium } = require('playwright');
-
-// After (Kovax MCP)
-# Kovax works via MCP — no JS code needed
-# Agent calls Kovax tools directly
-```
-
-**Migration advantages:**
-- 10x fewer tokens
-- 74% less memory
-- 1.5x faster
-
-### From Firecrawl
-```python
-# Before (Firecrawl)
-import firecrawl
-result = firecrawl.scrape(url)
-
-# After (Kovax MCP)
-# Kovax is self-hosted, private, with security policies
-```
-
-**Migration advantages:**
-- Self-hosted (privacy)
-- Navigation rejection + session isolation (Chrome)
-- Not dependent on cloud
+**Playwright MCP:** Need testing (not agent browsing), already using Playwright.
 
 ## Benchmarks
 
-Full benchmark results see in [`benchmarks/COMPLETE_GUIDE.md`](benchmarks/COMPLETE_GUIDE.md).
+Full benchmark results: [`benchmarks/COMPLETE_GUIDE.md`](benchmarks/COMPLETE_GUIDE.md).
 
-**Key metrics:**
-- Token efficiency: **5-12x** fewer than alternatives
-- Memory: **43-76%** less than Playwright/Puppeteer
-- Latency: **1.3-1.9x** faster than screenshot-based agents
-- Scalability: **2x** more concurrent sessions
+Token efficiency is reproducible via `python benchmarks/token_benchmark.py`. Memory and latency comparisons against specific competitors require measured benchmarks and are not cited.
 
 ## Conclusion
 
-**Kovax MCP** is:
-- ✅ Most token-efficient (5-12x fewer)
-- ✅ Most memory-efficient (43-76% less)
-- ✅ Navigation rejection + Chrome session isolation (Firefox not isolated)
-- ✅ Fastest (1.3-1.9x faster)
-- ✅ Lightest (15 MB binary, zero deps)
-- ✅ MCP-native (built for AI agents)
+**Kovax MCP** provides:
+- Token-efficient observations (a11y tree + markdown vs screenshots)
+- Navigation rejection for private/loopback/link-local hosts with DNS validation
+- Chrome session isolation via browser contexts
+- HTTP transport with bearer token auth and health probes
+- Single 15 MB binary with zero runtime dependencies
 
-**Ideal for:** AI agents (local stdio), privacy-sensitive self-hosted deployments.
-
-**Not ideal for:** Remote HTTP deployment (no auth yet), Firefox multi-session, cloud-first teams, testing-focused workflows.
+**Not yet available:** Firefox backend (no browser context isolation), pre-request redirect interception, measured competitor benchmarks.
