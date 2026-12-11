@@ -270,6 +270,10 @@
           <h3>🐼 Lightpanda Support</h3>
           <p>Connect to Lightpanda — 16x lighter than Chrome. 10MB RAM, 9x faster. Perfect for scale.</p>
         </div>
+        <div class="feature-card">
+          <h3>🦊 Firefox Backend</h3>
+          <p>Drive real Firefox via WebDriver BiDi. Headless mode, proxy support, full cookie persistence.</p>
+        </div>
       </div>
     </div>
   </section>
@@ -293,6 +297,9 @@
 kovax-mcp                              <span class="comment"># stdio, CDP backend, headless</span>
 KOVAX_HEADLESS=false kovax-mcp         <span class="comment"># show browser window</span>
 KOVAX_TRANSPORT=http kovax-mcp         <span class="comment"># HTTP transport on :3000</span>
+
+<span class="comment"># With Firefox (WebDriver BiDi):</span>
+KOVAX_BACKEND=firefox kovax-mcp        <span class="comment"># use Firefox instead of Chrome</span>
 
 <span class="comment"># With Lightpanda (16x lighter than Chrome):</span>
 lightpanda serve --port 9222           <span class="comment"># start Lightpanda</span>
@@ -329,7 +336,7 @@ KOVAX_CDP_URL=http://127.0.0.1:9222 kovax-mcp  <span class="comment"># connect t
       <h2></h2>Architecture</h2>
       <div class="arch-diagram">Agent ──MCP──► kovax-mcp ──► PolicyGuard ──► BrowserBackend
                  │                              │
-            RateLimiter                   Stub → CDP → Servo
+            RateLimiter                   Stub → CDP → Firefox → Servo
             AuditLog
             ContentBlocker
             CookieStore</div>
