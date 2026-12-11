@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Cookie auto-load on session create** — cookies restored from disk when session label matches a saved profile
 - **Proxy support** — HTTP and SOCKS5 proxy via `KOVAX_PROXY` env var or `[backend.cdp] proxy` config
 - **Proxy bypass** — `proxy_bypass` config for excluding hosts from proxy
+- **TypeScript SDK** (`sdk/typescript/`) — npm package with typed client for all Kovax MCP tools
 - **macOS release builds** in CI
 - **Auto-release workflow** — binaries attached to GitHub Releases on tag push
 - Config sections: `[audit]`, `[rate_limit]`, `[content_block]`, `[cookies]` in `config/default.toml`
