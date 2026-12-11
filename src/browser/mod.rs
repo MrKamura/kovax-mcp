@@ -2,10 +2,12 @@
 
 mod cdp;
 mod firefox;
+mod session_backend;
 mod stub;
 
 pub use cdp::{CdpBackend, CdpConfig};
 pub use firefox::{FirefoxBbackend, FirefoxConfig};
+pub use session_backend::SessionBackend;
 pub use stub::StubBackend;
 
 use crate::error::{KovaxError, Result};
@@ -116,6 +118,15 @@ pub trait BrowserBackend: Send + Sync {
 
     /// Capture a PNG screenshot of the tab. Returns raw bytes.
     async fn screenshot(&self, tab_id: &str) -> Result<Vec<u8>>;
+
+    /// Shut down this backend and release all resources.
+    ///
+    /// For session-isolated backends this disposes the browser context.
+    /// For the shared CDP/Firefox backend this is a no-op (the process
+    /// is shared). Stub is a no-op.
+    async fn shutdown(&self) -> Result<()> {
+        Ok(())
+    }
 
     /// Get all cookies for the current page.
     async fn get_cookies(&self, tab_id: &str) -> Result<Vec<PersistedCookie>>;

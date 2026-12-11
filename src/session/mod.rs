@@ -1,6 +1,6 @@
 //! Multi-session store — each agent conversation can own an isolated browsing session.
 
-use crate::browser::{BrowserBackend, TabInfo};
+use crate::browser::{BrowserBackend, SessionBackend, TabInfo};
 use crate::cookie_store::CookieStore;
 use crate::error::{KovaxError, Result};
 use crate::policy::PolicyGuard;
@@ -23,9 +23,6 @@ struct Session {
     label: Option<String>,
     backend: Arc<dyn BrowserBackend>,
     active_tab: Option<String>,
-    /// Browser context ID for session isolation (CDP backend only).
-    /// None for backends without context isolation support.
-    context_id: Option<String>,
 }
 
 pub struct SessionStore {
@@ -70,18 +67,18 @@ impl SessionStore {
         }
 
         let id = Uuid::new_v4().to_string();
-        let backend = (self.backend_factory)();
+        let shared_backend = (self.backend_factory)();
 
-        // Try to create an isolated browser context for this session.
-        // Backends without context support will return an error, which we
-        // gracefully ignore and fall back to the default context.
-        let context_id = backend.create_browser_context().await.ok();
+        // Wrap in a session-isolated backend that owns a browser context.
+        // For StubBackend (no context support), SessionBackend::new will
+        // fail and we fall back to the raw backend.
+        let backend: Arc<dyn BrowserBackend> =
+            match SessionBackend::new(shared_backend.clone()).await {
+                Ok(session_backend) => Arc::new(session_backend),
+                Err(_) => shared_backend,
+            };
 
-        let tab = if let Some(ref ctx_id) = context_id {
-            backend.create_tab_in_context(ctx_id, None).await?
-        } else {
-            backend.create_tab(None).await?
-        };
+        let tab = backend.create_tab(None).await?;
 
         // Load persisted cookies if label is provided and cookie store is enabled
         if let Some(ref lbl) = label {
@@ -120,7 +117,6 @@ impl SessionStore {
                 label,
                 backend,
                 active_tab: Some(tab.id),
-                context_id,
             },
         );
 
@@ -180,14 +176,10 @@ impl SessionStore {
             }
         }
 
-        // Dispose the isolated browser context if one was created.
-        if let Some(ref ctx_id) = session.context_id {
-            if let Err(e) = session.backend.dispose_browser_context(ctx_id).await {
-                tracing::warn!(
-                    "session {}: failed to dispose browser context: {e}",
-                    session_id
-                );
-            }
+        // Shut down the session backend (disposes browser context for
+        // SessionBackend, no-op for StubBackend).
+        if let Err(e) = session.backend.shutdown().await {
+            tracing::warn!("session {}: failed to shutdown backend: {e}", session_id);
         }
 
         Ok(())
