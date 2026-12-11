@@ -34,6 +34,10 @@ pub struct CdpConfig {
     pub proxy: Option<String>,
     /// Bypass proxy for these hosts (comma-separated patterns).
     pub proxy_bypass: Option<String>,
+    /// Connect to an existing CDP endpoint instead of launching Chrome.
+    /// Use this for Lightpanda: `Some("http://127.0.0.1:9222")`.
+    /// When set, chrome_path/headless/args/proxy are ignored.
+    pub connect_url: Option<String>,
 }
 
 impl Default for CdpConfig {
@@ -49,6 +53,7 @@ impl Default for CdpConfig {
             navigation_timeout_ms: 30_000,
             proxy: None,
             proxy_bypass: None,
+            connect_url: None,
         }
     }
 }
@@ -79,39 +84,52 @@ pub struct CdpBackend {
 }
 
 impl CdpBackend {
-    /// Create a new CDP backend, launching a Chrome instance.
+    /// Create a new CDP backend.
+    ///
+    /// If `config.connect_url` is set, connects to an existing CDP endpoint
+    /// (e.g. Lightpanda at `http://127.0.0.1:9222`).
+    /// Otherwise launches a new Chrome/Chromium instance.
     pub async fn new(config: CdpConfig) -> Result<Self> {
-        let mut builder = BrowserConfig::builder();
+        let (browser, mut handler) = if let Some(ref url) = config.connect_url {
+            // Connect to existing CDP endpoint (Lightpanda, remote Chrome, etc.)
+            tracing::info!("connecting to existing CDP endpoint: {url}");
+            Browser::connect(url).await.map_err(|e| {
+                KovaxError::Backend(format!("failed to connect to CDP at {url}: {e}"))
+            })?
+        } else {
+            // Launch a new Chrome/Chromium instance
+            let mut builder = BrowserConfig::builder();
 
-        if let Some(ref path) = config.chrome_path {
-            builder = builder.chrome_executable(path.as_str());
-        }
+            if let Some(ref path) = config.chrome_path {
+                builder = builder.chrome_executable(path.as_str());
+            }
 
-        // Note: chromiumoxide defaults to headless. Call with_head() for headed mode.
-        if !config.headless {
-            builder = builder.with_head();
-        }
+            // Note: chromiumoxide defaults to headless. Call with_head() for headed mode.
+            if !config.headless {
+                builder = builder.with_head();
+            }
 
-        for arg in &config.args {
-            builder = builder.arg(arg.as_str());
-        }
+            for arg in &config.args {
+                builder = builder.arg(arg.as_str());
+            }
 
-        // Proxy support: --proxy-server and --proxy-bypass-list
-        if let Some(ref proxy) = config.proxy {
-            tracing::info!("using proxy: {proxy}");
-            builder = builder.arg(format!("--proxy-server={proxy}"));
-        }
-        if let Some(ref bypass) = config.proxy_bypass {
-            builder = builder.arg(format!("--proxy-bypass-list={bypass}"));
-        }
+            // Proxy support: --proxy-server and --proxy-bypass-list
+            if let Some(ref proxy) = config.proxy {
+                tracing::info!("using proxy: {proxy}");
+                builder = builder.arg(format!("--proxy-server={proxy}"));
+            }
+            if let Some(ref bypass) = config.proxy_bypass {
+                builder = builder.arg(format!("--proxy-bypass-list={bypass}"));
+            }
 
-        let browser_config = builder
-            .build()
-            .map_err(|e| KovaxError::Backend(format!("failed to build browser config: {e}")))?;
+            let browser_config = builder
+                .build()
+                .map_err(|e| KovaxError::Backend(format!("failed to build browser config: {e}")))?;
 
-        let (browser, mut handler) = Browser::launch(browser_config)
-            .await
-            .map_err(|e| KovaxError::Backend(format!("failed to launch browser: {e}")))?;
+            Browser::launch(browser_config)
+                .await
+                .map_err(|e| KovaxError::Backend(format!("failed to launch browser: {e}")))?
+        };
 
         let (shutdown_tx, mut shutdown_rx) = oneshot::channel::<()>();
 

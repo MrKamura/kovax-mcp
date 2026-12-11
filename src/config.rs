@@ -91,6 +91,10 @@ pub struct CdpSection {
     pub proxy: String,
     /// Bypass proxy for these hosts (comma-separated).
     pub proxy_bypass: String,
+    /// Connect to existing CDP endpoint instead of launching Chrome.
+    /// Use for Lightpanda: "http://127.0.0.1:9222".
+    /// Set KOVAX_CDP_URL env var to override.
+    pub connect_url: String,
 }
 
 impl Default for CdpSection {
@@ -105,6 +109,7 @@ impl Default for CdpSection {
             ],
             proxy: String::new(),
             proxy_bypass: String::new(),
+            connect_url: String::new(),
         }
     }
 }
@@ -270,6 +275,19 @@ impl AppConfig {
         })
     }
 
+    /// Resolve CDP connect URL: env var overrides config file.
+    /// When set, Kovax connects to an existing CDP endpoint (e.g. Lightpanda)
+    /// instead of launching Chrome.
+    pub fn resolve_connect_url(&self) -> Option<String> {
+        std::env::var("KOVAX_CDP_URL").ok().or_else(|| {
+            if self.backend.cdp.connect_url.is_empty() {
+                None
+            } else {
+                Some(self.backend.cdp.connect_url.clone())
+            }
+        })
+    }
+
     /// Build `CdpConfig` from the config file.
     pub fn to_cdp_config(&self) -> CdpConfig {
         CdpConfig {
@@ -287,6 +305,7 @@ impl AppConfig {
             } else {
                 Some(self.backend.cdp.proxy_bypass.clone())
             },
+            connect_url: self.resolve_connect_url(),
         }
     }
 

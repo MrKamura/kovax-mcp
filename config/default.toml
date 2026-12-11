@@ -37,6 +37,10 @@ args = ["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu"]
 proxy = ""
 # Bypass proxy for these hosts (comma-separated, e.g. "localhost,127.0.0.1")
 proxy_bypass = "localhost,127.0.0.1"
+# Connect to existing CDP endpoint instead of launching Chrome.
+# Use for Lightpanda: "http://127.0.0.1:9222"
+# Set KOVAX_CDP_URL env var to override
+connect_url = ""
 
 [transport]
 # stdio | http

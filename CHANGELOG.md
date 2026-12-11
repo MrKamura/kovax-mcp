@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Proxy support** — HTTP and SOCKS5 proxy via `KOVAX_PROXY` env var or `[backend.cdp] proxy` config
 - **Proxy bypass** — `proxy_bypass` config for excluding hosts from proxy
 - **TypeScript SDK** (`sdk/typescript/`) — npm package `kovax-sdk` with typed `KovaxClient` for all MCP tools
+- **Lightpanda support** — connect to existing CDP endpoint via `KOVAX_CDP_URL` or `[backend.cdp] connect_url`
 
 ## [0.3.0] - 2026-12-12
 

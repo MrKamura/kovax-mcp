@@ -170,6 +170,27 @@ allow_domains = ["trusted.com"]
 dir = "./cookies"   # saves login sessions per label
 ```
 
+## Lightpanda (lightweight browser)
+
+[Lightpanda](https://lightpanda.io) is a headless browser built from scratch in Zig — 16x lighter and 9x faster than Chrome. Kovax can connect to a running Lightpanda instance instead of launching Chrome:
+
+```bash
+# Start Lightpanda CDP server
+lightpanda serve --host 127.0.0.1 --port 9222
+
+# Tell Kovax to connect to it
+KOVAX_CDP_URL=http://127.0.0.1:9222 kovax-mcp
+```
+
+Or in `config/default.toml`:
+
+```toml
+[backend.cdp]
+connect_url = "http://127.0.0.1:9222"
+```
+
+When `connect_url` is set, Kovax skips Chrome launch and connects directly via CDP.
+
 ## Proxy support
 
 Route all browser traffic through an HTTP or SOCKS5 proxy:
@@ -200,6 +221,7 @@ proxy_bypass = "localhost,127.0.0.1"
 | `KOVAX_PORT` | `3000` | HTTP transport port |
 | `KOVAX_BIND` | `0.0.0.0` | HTTP transport bind address |
 | `KOVAX_PROXY` | — | Proxy URL (http/socks5) |
+| `KOVAX_CDP_URL` | — | Connect to existing CDP endpoint (e.g. Lightpanda) |
 | `KOVAX_CONFIG` | — | Path to config file |
 | `KOVAX_AUDIT_LOG` | — | Audit log file path |
 | `KOVAX_COOKIES_DIR` | — | Cookie persistence directory |
