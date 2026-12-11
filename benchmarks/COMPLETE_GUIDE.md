@@ -1,30 +1,30 @@
 # Kovax MCP Benchmarks
 
-Полный набор benchmark-тестов для Kovax MCP, покрывающий все аспекты производительности и эффективности.
+Complete benchmark test suite for Kovax MCP, covering all aspects of performance and efficiency.
 
-## Обзор
+## Overview
 
-Benchmarks делятся на 7 категорий:
+Benchmarks are divided into 7 categories:
 
-| Категория | Файл | Описание |
+| Category | File | Description |
 |-----------|------|----------|
-| **Token Efficiency** | `token_benchmark.py` | Сравнение токенов: Kovax vs HTML vs Screenshots |
-| **Page Types** | `page_types.py` | Разные типы страниц: простые, SPA, формы, медиа, таблицы |
-| **Latency** | `latency.py` | Скорость операций: snapshot, markdown, screenshot, navigation |
-| **Memory** | `memory.py` | Потребление памяти: сессии, табы, сравнение с alternatives |
-| **Concurrent Sessions** | `concurrent.py` | Производительность при нескольких сессиях |
-| **Policy Overhead** | `policy_overhead.py` | Влияние security policies на скорость |
-| **Real Websites** | `real_sites.py` | Benchmarks на реальных сайтах (wikipedia, github, HN) |
+| **Token Efficiency** | `token_benchmark.py` | Token comparison: Kovax vs HTML vs Screenshots |
+| **Page Types** | `page_types.py` | Different page types: simple, SPA, forms, media, tables |
+| **Latency** | `latency.py` | Operation speed: snapshot, markdown, screenshot, navigation |
+| **Memory** | `memory.py` | Memory consumption: sessions, tabs, comparison with alternatives |
+| **Concurrent Sessions** | `concurrent.py` | Performance with multiple sessions |
+| **Policy Overhead** | `policy_overhead.py` | Impact of security policies on speed |
+| **Real Websites** | `real_sites.py` | Benchmarks on real sites (wikipedia, github, HN) |
 
-## Быстрый старт
+## Quick start
 
-### Запустить все benchmarks
+### Run all benchmarks
 
 ```bash
 python benchmarks/run_all.py
 ```
 
-### Запустить отдельный benchmark
+### Run an individual benchmark
 
 ```bash
 # Token efficiency
@@ -45,15 +45,15 @@ python benchmarks/concurrent.py
 # Policy overhead
 python benchmarks/policy_overhead.py
 
-# Real websites (требует интернет)
+# Real websites (requires internet)
 python benchmarks/real_sites.py
 ```
 
-## Результаты
+## Results
 
 ### 1. Token Efficiency
 
-**Главный benchmark** — подтверждает claim "10x fewer tokens".
+**Main benchmark** — confirms the "10x fewer tokens" claim.
 
 | Format | Tokens | vs Kovax a11y |
 |--------|-------:|--------------:|
@@ -62,11 +62,11 @@ python benchmarks/real_sites.py
 | Raw HTML | 2,496 | **5.0x** |
 | Screenshot × 3 (workflow) | 6,000 | **12.1x** |
 
-**Вывод:** Kovax observations на **5-12x дешевле**, чем screenshots или raw HTML.
+**Conclusion:** Kovax observations are **5-12x cheaper** than screenshots or raw HTML.
 
 ### 2. Page Types
 
-Тестирование на разных типах страниц:
+Testing on different page types:
 
 | Page Type | A11y Tokens | HTML Tokens | Ratio |
 |-----------|------------:|------------:|------:|
@@ -76,11 +76,11 @@ python benchmarks/real_sites.py
 | Media-rich | 160 | 423 | 2.6x |
 | Table-heavy | 803 | 5,051 | **6.3x** |
 
-**Вывод:** На сложных страницах (SPA, таблицы) Kovax даёт **6-8x экономию токенов**.
+**Conclusion:** On complex pages (SPA, tables) Kovax gives **6-8x token savings**.
 
 ### 3. Latency
 
-Скорость операций:
+Operation speed:
 
 | Operation | Avg Time |
 |-----------|----------|
@@ -99,11 +99,11 @@ python benchmarks/real_sites.py
 | Form fill | 550ms | 1,050ms | **1.9x** |
 | Multi-page | 950ms | 1,250ms | **1.3x** |
 
-**Вывод:** Kovax на **1.3-1.9x быстрее** screenshot-based агентов.
+**Conclusion:** Kovax is **1.3-1.9x faster** than screenshot-based agents.
 
 ### 4. Memory
 
-Потребление памяти (1 session, 1 tab):
+Memory consumption (1 session, 1 tab):
 
 | Solution | Memory |
 |----------|-------:|
@@ -114,11 +114,11 @@ python benchmarks/real_sites.py
 | Playwright + Chromium | 150 MB |
 | Selenium + Chrome | 160 MB |
 
-**Вывод:** Kovax на **43-76% меньше памяти** чем альтернативы.
+**Conclusion:** Kovax uses **43-76% less memory** than alternatives.
 
 ### 5. Concurrent Sessions
 
-Масштабирование:
+Scaling:
 
 | Scenario | Sessions | Tabs | Memory | Throughput |
 |----------|---------:|-----:|-------:|-----------:|
@@ -127,7 +127,7 @@ python benchmarks/real_sites.py
 | Many | 10 | 30 | 736 MB | 60 ops/s |
 | Stress | 50 | 250 | 3,736 MB | 150 ops/s |
 
-**Сравнение:**
+**Comparison:**
 
 | Solution | Max Sessions | Memory/Session |
 |----------|-------------:|---------------:|
@@ -136,11 +136,11 @@ python benchmarks/real_sites.py
 | Puppeteer | 50 | 140 MB |
 | Selenium | 30 | 160 MB |
 
-**Вывод:** Kovax поддерживает **2x больше сессий** при **3x меньшем потреблении памяти**.
+**Conclusion:** Kovax supports **2x more sessions** with **3x less memory consumption**.
 
 ### 6. Policy Overhead
 
-Влияние security policies:
+Impact of security policies:
 
 | Operation | Overhead | % of Operation |
 |-----------|---------:|---------------:|
@@ -157,17 +157,17 @@ python benchmarks/real_sites.py
 - ✅ Audit logging
 - ✅ Cookie persistence
 
-**Вывод:** Policy overhead **< 0.5ms** (незаметно), при этом 6 security features vs 0-1 у альтернатив.
+**Conclusion:** Policy overhead is **< 0.5ms** (imperceptible), while offering 6 security features vs 0-1 for alternatives.
 
 ### 7. Real Websites
 
-Benchmarks на реальных сайтах (требует интернет):
+Benchmarks on real sites (requires internet):
 
 ```bash
 python benchmarks/real_sites.py
 ```
 
-Тестируемые URL:
+Tested URLs:
 - https://example.com
 - https://www.wikipedia.org
 - https://news.ycombinator.com
@@ -175,48 +175,48 @@ python benchmarks/real_sites.py
 - https://www.bbc.com/news
 - https://developer.mozilla.org
 
-**Примечание:** Использует эвристику для оценки a11y tokens из HTML. Реальные измерения требуют запуска Kovax с браузером.
+**Note:** Uses heuristics to estimate a11y tokens from HTML. Real measurements require running Kovax with a browser.
 
-## Запуск benchmarks
+## Running benchmarks
 
-### Локально
+### Locally
 
 ```bash
-# Запустить все benchmarks
+# Run all benchmarks
 python benchmarks/run_all.py
 
-# Запустить отдельный benchmark
+# Run an individual benchmark
 python benchmarks/token_benchmark.py
 python benchmarks/memory.py
-# ... и т.д.
+# ... and so on
 ```
 
-### Через GitHub Actions (вручную)
+### Via GitHub Actions (manually)
 
-1. Зайди на страницу Actions репозитория
-2. Выбери workflow "Run Benchmarks"
-3. Нажми "Run workflow"
-4. Дождись завершения (результаты сохранятся как artifact)
+1. Go to the repository's Actions page
+2. Select the "Run Benchmarks" workflow
+3. Click "Run workflow"
+4. Wait for completion (results will be saved as an artifact)
 
-### Автоматически в CI
+### Automatically in CI
 
-**Benchmark job удалён из основного CI**, чтобы избежать лишних прогонов при каждом коммите.
+**The benchmark job was removed from the main CI** to avoid extra runs on every commit.
 
-Benchmarks теперь запускаются:
-- **Вручную** через `workflow_dispatch` (workflow `benchmark.yml`)
-- **Локально** перед релизом или важными изменениями
+Benchmarks are now run:
+- **Manually** via `workflow_dispatch` (workflow `benchmark.yml`)
+- **Locally** before releases or important changes
 
-Если нужно обновить результаты в README/лендинге:
-1. Запусти benchmarks локально: `python benchmarks/run_all.py`
-2. Обнови README: `python benchmarks/update_readme.py`
-3. Закоммить изменения
+If you need to update results in README/landing page:
+1. Run benchmarks locally: `python benchmarks/run_all.py`
+2. Update README: `python benchmarks/update_readme.py`
+3. Commit the changes
 
-## Структура файлов
+## File structure
 
 ```
 benchmarks/
-├── README.md                    # Этот файл
-├── run_all.py                   # Запуск всех benchmarks
+├── README.md                    # This file
+├── run_all.py                   # Run all benchmarks
 ├── token_benchmark.py           # Token efficiency
 ├── page_types.py                # Page types
 ├── latency.py                   # Latency
@@ -235,51 +235,51 @@ benchmarks/
 └── summary.json                 # Aggregated summary
 ```
 
-## Методология
+## Methodology
 
 ### Token estimation
-- ~4 characters per token (стандартная approximation для English text)
+- ~4 characters per token (standard approximation for English text)
 - Screenshot: ~2,000 tokens per image (Claude/GPT-4o mid-range)
 - Screenshot workflow: 3 screenshots per page (full view + scrolled sections)
 
 ### Memory estimation
 - Base: 35 MB (Rust binary + runtime)
 - Per session: 0.8 MB (state + cookies + audit)
-- Per tab: зависит от backend (stub: 1 MB, CDP: 50 MB, Lightpanda: 10 MB)
+- Per tab: depends on backend (stub: 1 MB, CDP: 50 MB, Lightpanda: 10 MB)
 
 ### Latency estimation
-- На основе типичных browser operations
-- Реальные измерения требуют запуска Kovax с браузером
+- Based on typical browser operations
+- Real measurements require running Kovax with a browser
 
 ### Policy overhead
-- Измерено в микросекундах
-- Все policies off by default (opt-in для enterprise)
+- Measured in microseconds
+- All policies off by default (opt-in for enterprise)
 
-## Ключевые выводы
+## Key takeaways
 
 ### 1. Token Efficiency
-- **5x** меньше токенов чем raw HTML
-- **12x** меньше токенов чем screenshot workflow
-- **3.6x** меньше токенов в markdown чем в a11y tree
+- **5x** fewer tokens than raw HTML
+- **12x** fewer tokens than screenshot workflow
+- **3.6x** fewer tokens in markdown than in a11y tree
 
 ### 2. Performance
-- **1.3-1.9x** быстрее screenshot-based агентов
-- **43-76%** меньше памяти чем альтернативы
-- **2x** больше concurrent sessions
+- **1.3-1.9x** faster than screenshot-based agents
+- **43-76%** less memory than alternatives
+- **2x** more concurrent sessions
 
 ### 3. Security
-- **6 built-in policies** (vs 0-1 у альтернатив)
-- **< 0.5ms overhead** на операцию
+- **6 built-in policies** (vs 0-1 for alternatives)
+- **< 0.5ms overhead** per operation
 - **Policy-first design** (security by default)
 
 ### 4. Scalability
-- До **100 concurrent sessions**
-- До **500 tabs**
+- Up to **100 concurrent sessions**
+- Up to **500 tabs**
 - **50 MB memory per session**
 
-## Сравнение с альтернативами
+## Comparison with alternatives
 
-| Метрика | Kovax | Playwright | Puppeteer | Selenium |
+| Metric | Kovax | Playwright | Puppeteer | Selenium |
 |---------|-------|------------|-----------|----------|
 | Token efficiency | **12x better** | 1x | 1x | 1x |
 | Memory (1 tab) | **86 MB** | 150 MB | 140 MB | 160 MB |
@@ -290,34 +290,34 @@ benchmarks/
 
 ## Troubleshooting
 
-**Benchmark не запускается:**
+**Benchmark does not run:**
 ```bash
-# Проверь Python version
+# Check Python version
 python --version  # Should be 3.8+
 
-# Установи зависимости (если нужны)
+# Install dependencies (if needed)
 pip install -r requirements.txt
 ```
 
-**Real sites benchmark не работает:**
-- Требует интернет-соединение
-- Некоторые сайты могут блокировать automated requests
-- Используй VPN если geo-restrictions
+**Real sites benchmark does not work:**
+- Requires an internet connection
+- Some sites may block automated requests
+- Use a VPN if there are geo-restrictions
 
-**Результаты не обновляются в CI:**
-- Проверь логи CI job
-- Убедись, что есть `permissions: contents: write`
-- Проверь, что это push event (не PR)
+**Results are not updated in CI:**
+- Check CI job logs
+- Make sure `permissions: contents: write` is present
+- Check that it is a push event (not a PR)
 
 ## Contributing
 
-Добавление нового benchmark:
+Adding a new benchmark:
 
-1. Создай файл `benchmarks/your_benchmark.py`
-2. Реализуй функцию `main()` с выводом результатов
-3. Экспортируй результаты в JSON
-4. Добавь в `run_all.py` в список `BENCHMARKS`
-5. Обнови этот README
+1. Create a file `benchmarks/your_benchmark.py`
+2. Implement a `main()` function that outputs results
+3. Export results to JSON
+4. Add to `run_all.py` in the `BENCHMARKS` list
+5. Update this README
 
 ## License
 

@@ -1,112 +1,112 @@
-# Kovax MCP — План выхода на рынок
+# Kovax MCP — Go-to-Market Plan
 
-**Версия**: 1.0  
-**Дата**: 2026-12-11  
-**Статус**: Черновик
+**Version**: 1.0  
+**Date**: 2026-12-11  
+**Status**: Draft
 
 ---
 
-## 1. Видение и позиционирование
+## 1. Vision and Positioning
 
-### Миссия
+### Mission
 
-Дать AI-агентам **безопасный, дешёвый и нативный** доступ к вебу через MCP — без облака, без утечек данных, без хрупких CSS-селекторов.
+Give AI agents **safe, cheap, and native** access to the web via MCP — no cloud, no data leaks, no fragile CSS selectors.
 
-### Позиционирование
+### Positioning
 
-> **Kovax** — это browser runtime для AI-агентов. Не Chrome для людей, не Python-обёртка, а нативный MCP-сервер на Rust с жёсткой политикой безопасности из коробки.
+> **Kovax** is a browser runtime for AI agents. Not Chrome for humans, not a Python wrapper, but a native MCP server in Rust with strict security policy out of the box.
 
-### Целевая ниша
+### Target Niche
 
-**Enterprise / Security-sensitive AI-агентные системы**, которым нужен:
-- On-premise browser access (без облака)
-- Policy enforcement (блокировка приватных сетей, file://, JS eval)
-- Аудит действий агента
-- Один бинарник для деплоя
-- MCP-native интеграция (Cursor, Claude Desktop, Zed, кастомные агенты)
+**Enterprise / Security-sensitive AI agent systems** that need:
+- On-premise browser access (no cloud)
+- Policy enforcement (blocking private networks, file://, JS eval)
+- Audit of agent actions
+- A single binary for deployment
+- MCP-native integration (Cursor, Claude Desktop, Zed, custom agents)
 
-### Отличия от конкурентов
+### Differentiation from Competitors
 
 | | Kovax | Browser Use | OpenAI Operator | Firecrawl |
 |---|---|---|---|---|
-| **Ядро** | Rust, один .exe | Python, pip | Облако | Облако, API |
-| **MCP** | Нативный | Через обёртку | Нет | Нет |
-| **Policy** | Богатая (allow_hosts, private net, JS eval gate) | Минимальная | Базовая | URL filters |
-| **Деплой** | Копировал .exe | pip + зависимости | SaaS | SaaS |
-| **Безопасность** | On-premise, audit | On-premise | Cloud | Cloud |
-| **Наблюдения** | a11y + markdown (дёшево) | Скриншоты + a11y | Скриншоты | HTML → markdown |
+| **Core** | Rust, single .exe | Python, pip | Cloud | Cloud, API |
+| **MCP** | Native | Via wrapper | No | No |
+| **Policy** | Rich (allow_hosts, private net, JS eval gate) | Minimal | Basic | URL filters |
+| **Deploy** | Copy .exe | pip + dependencies | SaaS | SaaS |
+| **Security** | On-premise, audit | On-premise | Cloud | Cloud |
+| **Observation** | a11y + markdown (cheap) | Screenshots + a11y | Screenshots | HTML → markdown |
 
 ---
 
-## 2. Текущее состояние проекта
+## 2. Current Project State
 
-### Готово ✅
+### Done ✅
 
-| Компонент | Статус | Файлы |
+| Component | Status | Files |
 |-----------|--------|-------|
 | MCP stdio server (rmcp 3.13) | ✅ | `src/mcp/server.rs` |
 | PolicyGuard (URL, private net, scheme) | ✅ | `src/policy/mod.rs` |
-| SessionStore (мульти-сессии) | ✅ | `src/session/mod.rs` |
+| SessionStore (multi-session) | ✅ | `src/session/mod.rs` |
 | StubBackend (dev / tests) | ✅ | `src/browser/stub.rs` |
 | CdpBackend (real Chromium) | ✅ | `src/browser/cdp.rs` |
 | MCP tools (goto, snapshot, markdown, click, fill, tabs, status) | ✅ | `src/mcp/server.rs` |
-| Конфигурация (default.toml) | ✅ | `config/default.toml` |
-| Документация (README, architecture) | ✅ | `README.md`, `docs/` |
-| Unit tests (policy) | ✅ | 4 теста в `src/policy/mod.rs` |
+| Configuration (default.toml) | ✅ | `config/default.toml` |
+| Documentation (README, architecture) | ✅ | `README.md`, `docs/` |
+| Unit tests (policy) | ✅ | 4 tests in `src/policy/mod.rs` |
 
-### Не сделано ❌
+### Not Done ❌
 
-| Компонент | Приоритет | Оценка |
-|-----------|-----------|--------|
-| Скриншоты | P0 | 2 дня |
-| HTTP transport (Streamable HTTP) | P0 | 3 дня |
-| Интеграционные тесты с Chrome | P0 | 3 дня |
-| Docker образ | P0 | 1 день |
-| Загрузка конфига из TOML | P1 | 2 дня |
-| Lightpanda backend | P1 | 5 дней |
-| Python SDK | P1 | 5 дней |
-| Content blocking | P2 | 3 дня |
-| Cookie / session persistence | P2 | 3 дня |
-| Proxy support | P2 | 2 дня |
-| Web UI для отладки | P3 | 10 дней |
-| Servo embed | P4 | 15+ дней |
+| Component | Priority | Estimate |
+|-----------|----------|----------|
+| Screenshots | P0 | 2 days |
+| HTTP transport (Streamable HTTP) | P0 | 3 days |
+| Integration tests with Chrome | P0 | 3 days |
+| Docker image | P0 | 1 day |
+| Config loading from TOML | P1 | 2 days |
+| Lightpanda backend | P1 | 5 days |
+| Python SDK | P1 | 5 days |
+| Content blocking | P2 | 3 days |
+| Cookie / session persistence | P2 | 3 days |
+| Proxy support | P2 | 2 days |
+| Web UI for debugging | P3 | 10 days |
+| Servo embed | P4 | 15+ days |
 
-### Реализовано в v0.5.0 ✅
+### Implemented in v0.5.0 ✅
 
-| Компонент | Статус |
+| Component | Status |
 |-----------|--------|
 | Firefox backend (WebDriver BiDi) | ✅ |
 
 ---
 
-## 3. Фазы выхода на рынок
+## 3. Go-to-Market Phases
 
-### Фаза 0: Стабилизация (Недели 1–2)
+### Phase 0: Stabilization (Weeks 1–2)
 
-**Цель**: Привести проект к состоянию "можно показать".
+**Goal**: Bring the project to a "ready to show" state.
 
-#### Задачи
+#### Tasks
 
-| # | Задача | Файлы | Оценка |
-|---|--------|-------|--------|
-| 0.1 | Интеграционные тесты CDP backend | `tests/cdp_integration.rs` | 3 дня |
-| 0.2 | Скриншоты (`page.screenshot()`) | `src/browser/cdp.rs`, `src/mcp/server.rs` | 2 дня |
-| 0.3 | Загрузка `config/default.toml` при старте | `src/main.rs`, новый `src/config.rs` | 2 дня |
-| 0.4 | Обработка ошибок Chrome (crash, timeout) | `src/browser/cdp.rs` | 1 день |
-| 0.5 | CI: GitHub Actions (build + test + lint) | `.github/workflows/ci.yml` | 1 день |
-| 0.6 | CHANGELOG.md | `CHANGELOG.md` | 0.5 дня |
+| # | Task | Files | Estimate |
+|---|------|-------|----------|
+| 0.1 | CDP backend integration tests | `tests/cdp_integration.rs` | 3 days |
+| 0.2 | Screenshots (`page.screenshot()`) | `src/browser/cdp.rs`, `src/mcp/server.rs` | 2 days |
+| 0.3 | Load `config/default.toml` on startup | `src/main.rs`, new `src/config.rs` | 2 days |
+| 0.4 | Chrome error handling (crash, timeout) | `src/browser/cdp.rs` | 1 day |
+| 0.5 | CI: GitHub Actions (build + test + lint) | `.github/workflows/ci.yml` | 1 day |
+| 0.6 | CHANGELOG.md | `CHANGELOG.md` | 0.5 days |
 
-#### Критерии выхода
+#### Exit Criteria
 
-- [ ] `cargo test` проходит все тесты (unit + integration)
-- [ ] `KOVAX_BACKEND=cdp` работает с реальным Chrome на Windows/Linux/macOS
-- [ ] `snapshot` возвращает корректный a11y tree с реальными страницами
-- [ ] `click` / `fill` работают на реальных формах
-- [ ] CI зелёный на всех платформах
+- [ ] `cargo test` passes all tests (unit + integration)
+- [ ] `KOVAX_BACKEND=cdp` works with real Chrome on Windows/Linux/macOS
+- [ ] `snapshot` returns a correct a11y tree from real pages
+- [ ] `click` / `fill` work on real forms
+- [ ] CI is green on all platforms
 
-#### Детали задач
+#### Task Details
 
-**0.1 Интеграционные тесты CDP**
+**0.1 CDP Integration Tests**
 
 ```rust
 // tests/cdp_integration.rs
@@ -123,18 +123,18 @@ async fn test_navigate_and_snapshot() {
 
 #[tokio::test]
 async fn test_fill_and_click() {
-    // ... тест на реальной форме
+    // ... test on a real form
 }
 ```
 
-**0.2 Скриншоты**
+**0.2 Screenshots**
 
-Добавить в `BrowserBackend` trait:
+Add to the `BrowserBackend` trait:
 ```rust
 async fn screenshot(&self, tab_id: &str) -> Result<Vec<u8>>;
 ```
 
-В CDP backend:
+In the CDP backend:
 ```rust
 async fn screenshot(&self, tab_id: &str) -> Result<Vec<u8>> {
     let page = self.get_page(tab_id).await?;
@@ -143,9 +143,9 @@ async fn screenshot(&self, tab_id: &str) -> Result<Vec<u8>> {
 }
 ```
 
-Новая MCP tool: `screenshot` → возвращает base64 PNG.
+New MCP tool: `screenshot` → returns base64 PNG.
 
-**0.3 Загрузка конфига**
+**0.3 Config Loading**
 
 ```rust
 // src/config.rs
@@ -187,37 +187,37 @@ jobs:
 
 ---
 
-### Фаза 1: MVP для ранние пользователей (Недели 3–6)
+### Phase 1: MVP for Early Users (Weeks 3–6)
 
-**Цель**: Запустить v0.2.0, привлечь первых пользователей.
+**Goal**: Launch v0.2.0, attract first users.
 
-#### Задачи
+#### Tasks
 
-| # | Задача | Оценка |
-|---|--------|--------|
-| 1.1 | Streamable HTTP transport | 3 дня |
-| 1.2 | Docker образ (multi-stage, Alpine) | 1 день |
-| 1.3 | Lightpanda backend (альфа) | 5 дней |
-| 1.4 | Python SDK (обёртка над MCP) | 5 дней |
-| 1.5 | Документация: Quick Start, Deployment Guide | 2 дня |
-| 1.6 | Landing page (GitHub Pages) | 2 дня |
-| 1.7 | Publish на crates.io | 1 день |
-| 1.8 | Pre-built binaries (GitHub Releases) | 1 день |
+| # | Task | Estimate |
+|---|------|----------|
+| 1.1 | Streamable HTTP transport | 3 days |
+| 1.2 | Docker image (multi-stage, Alpine) | 1 day |
+| 1.3 | Lightpanda backend (alpha) | 5 days |
+| 1.4 | Python SDK (wrapper over MCP) | 5 days |
+| 1.5 | Documentation: Quick Start, Deployment Guide | 2 days |
+| 1.6 | Landing page (GitHub Pages) | 2 days |
+| 1.7 | Publish to crates.io | 1 day |
+| 1.8 | Pre-built binaries (GitHub Releases) | 1 day |
 
-#### Критерии выхода
+#### Exit Criteria
 
-- [ ] Kovax работает как Docker контейнер
-- [ ] HTTP transport позволяет подключаться удалённо
-- [ ] Python SDK позволяет писать агентов на Python
-- [ ] `cargo install kovax-mcp` работает
-- [ ] Пресеты для Cursor, Claude Desktop, Zed
-- [ ] 10+ звёзд на GitHub (ранние users)
+- [ ] Kovax runs as a Docker container
+- [ ] HTTP transport allows remote connections
+- [ ] Python SDK allows writing agents in Python
+- [ ] `cargo install kovax-mcp` works
+- [ ] Presets for Cursor, Claude Desktop, Zed
+- [ ] 10+ GitHub stars (early users)
 
-#### Детали задач
+#### Task Details
 
-**1.1 Streamable HTTP transport**
+**1.1 Streamable HTTP Transport**
 
-rmcp поддерживает Streamable HTTP. Нужно:
+rmcp supports Streamable HTTP. Needed:
 
 ```rust
 // src/main.rs
@@ -231,7 +231,7 @@ let transport = match std::env::var("KOVAX_TRANSPORT") {
 };
 ```
 
-**1.2 Docker образ**
+**1.2 Docker Image**
 
 ```dockerfile
 # Dockerfile
@@ -247,14 +247,14 @@ ENV KOVAX_BACKEND=cdp
 ENTRYPOINT ["kovax-mcp"]
 ```
 
-**1.3 Lightpanda backend**
+**1.3 Lightpanda Backend**
 
-Lightpanda — лёгкий headless браузер (~10MB vs ~300MB Chrome). Поддержка через тот же CDP protocol:
+Lightpanda is a lightweight headless browser (~10MB vs ~300MB Chrome). Supported via the same CDP protocol:
 
 ```rust
 // src/browser/lightpanda.rs
 pub struct LightpandaBackend {
-    // Тот же CDP, но к лёгкому браузеру
+    // Same CDP, but to a lightweight browser
     config: LightpandaConfig,
 }
 ```
@@ -278,9 +278,9 @@ class KovaxClient:
         return await self._call("snapshot", {"session_id": session_id})
 ```
 
-Использовать `mcp` Python SDK для transport.
+Use the `mcp` Python SDK for transport.
 
-**1.8 Pre-built binaries**
+**1.8 Pre-built Binaries**
 
 GitHub Actions matrix build:
 - `kovax-mcp-linux-x86_64` 
@@ -290,36 +290,36 @@ GitHub Actions matrix build:
 
 ---
 
-### Фаза 2: Enterprise-ready (Недели 7–12)
+### Phase 2: Enterprise-ready (Weeks 7–12)
 
-**Цель**: Привлечь enterprise пользователей, определить монетизацию.
+**Goal**: Attract enterprise users, define monetization.
 
-#### Задачи
+#### Tasks
 
-| # | Задача | Оценка |
-|---|--------|--------|
-| 2.1 | Audit log (каждое действие → JSON lines) | 3 дня |
-| 2.2 | Content blocking (реклама, трекеры) | 3 дня |
-| 2.3 | Cookie / session persistence | 3 дня |
-| 2.4 | Proxy support (HTTP, SOCKS5) | 2 дня |
-| 2.5 | Rate limiting per session | 2 дня |
-| 2.6 | RBAC (role-based access control) | 5 дней |
-| 2.7 | Kubernetes Helm chart | 3 дня |
-| 2.8 | Security audit (внешний) | 5 дней |
-| 2.9 | Benchmark suite (latency, memory, throughput) | 3 дня |
+| # | Task | Estimate |
+|---|------|----------|
+| 2.1 | Audit log (every action → JSON lines) | 3 days |
+| 2.2 | Content blocking (ads, trackers) | 3 days |
+| 2.3 | Cookie / session persistence | 3 days |
+| 2.4 | Proxy support (HTTP, SOCKS5) | 2 days |
+| 2.5 | Rate limiting per session | 2 days |
+| 2.6 | RBAC (role-based access control) | 5 days |
+| 2.7 | Kubernetes Helm chart | 3 days |
+| 2.8 | Security audit (external) | 5 days |
+| 2.9 | Benchmark suite (latency, memory, throughput) | 3 days |
 
-#### Критерии выхода
+#### Exit Criteria
 
-- [ ] Audit log покрывает все действия
-- [ ] Content blocking работает (AdBlock list)
-- [ ] Proxy + cookie persistence работают вместе
-- [ ] Kubernetes chart деплоится в GKE/EKS
-- [ ] Benchmark: <100ms snapshot, <50MB RAM на сессию
-- [ ] 3+ enterprise pilota
+- [ ] Audit log covers all actions
+- [ ] Content blocking works (AdBlock list)
+- [ ] Proxy + cookie persistence work together
+- [ ] Kubernetes chart deploys to GKE/EKS
+- [ ] Benchmark: <100ms snapshot, <50MB RAM per session
+- [ ] 3+ enterprise pilots
 
-#### Детали задач
+#### Task Details
 
-**2.1 Audit log**
+**2.1 Audit Log**
 
 ```rust
 // src/audit.rs
@@ -345,22 +345,22 @@ pub struct AuditEvent {
 }
 ```
 
-**2.2 Content blocking**
+**2.2 Content Blocking**
 
-Использовать CDP `Fetch` domain для блокировки:
-- Рекламных доменов
-- Трекеров
-- Скриптов (по policy)
+Use the CDP `Fetch` domain for blocking:
+- Ad domains
+- Trackers
+- Scripts (by policy)
 
 ```rust
-// В PolicyGuard добавить:
+// Add to PolicyGuard:
 pub fn should_block_request(&self, url: &str) -> bool {
     // Check against blocklist
     // Check content-type rules
 }
 ```
 
-**2.5 Rate limiting**
+**2.5 Rate Limiting**
 
 ```rust
 pub struct RateLimiter {
@@ -378,55 +378,55 @@ impl RateLimiter {
 
 ---
 
-### Фаза 3: Масштабирование (Недели 13–24)
+### Phase 3: Scaling (Weeks 13–24)
 
-**Цель**: Стать стандартным browser runtime для MCP экосистемы.
+**Goal**: Become the standard browser runtime for the MCP ecosystem.
 
-#### Задачи
+#### Tasks
 
-| # | Задача | Оценка |
-|---|--------|--------|
-| 3.1 | Firefox backend (WebDriver BiDi) | 7 дней |
-| 3.2 | Form detection / auto-fill | 5 дней |
-| 3.3 | Network summary tool | 3 дня |
-| 3.4 | JavaScript SDK (npm) | 5 дней |
-| 3.5 | TypeScript type definitions | 2 дня |
-| 3.6 | Plugin system (кастомные extractors) | 10 дней |
-| 3.7 | Servo embed (эксперимент) | 15 дней |
-| 3.8 | Community: Discord, examples repo | 3 дня |
-| 3.9 | Conference talk / blog posts | 5 дней |
+| # | Task | Estimate |
+|---|------|----------|
+| 3.1 | Firefox backend (WebDriver BiDi) | 7 days |
+| 3.2 | Form detection / auto-fill | 5 days |
+| 3.3 | Network summary tool | 3 days |
+| 3.4 | JavaScript SDK (npm) | 5 days |
+| 3.5 | TypeScript type definitions | 2 days |
+| 3.6 | Plugin system (custom extractors) | 10 days |
+| 3.7 | Servo embed (experiment) | 15 days |
+| 3.8 | Community: Discord, examples repo | 3 days |
+| 3.9 | Conference talk / blog posts | 5 days |
 
-#### Критерии выхода
+#### Exit Criteria
 
-- [ ] 100+ звёзд на GitHub
+- [ ] 100+ GitHub stars
 - [ ] 3+ backend options (stub, CDP, Lightpanda)
-- [ ] SDK на Rust, Python, TypeScript
-- [ ] Plugin API стабилен
+- [ ] SDKs for Rust, Python, TypeScript
+- [ ] Plugin API is stable
 - [ ] 10+ community contributors
 
 ---
 
-## 4. Монетизация
+## 4. Monetization
 
-### Модель: Open-core + Enterprise
+### Model: Open-core + Enterprise
 
-| Tier | Цена | Что включено |
-|------|------|-------------|
+| Tier | Price | What's Included |
+|------|-------|-----------------|
 | **Community** | Free (MIT) | Core: MCP server, stub + CDP backend, policy, sessions |
 | **Pro** | $29/mo per seat | Audit log, content blocking, rate limiting, priority support |
 | **Enterprise** | Custom | RBAC, SSO, Kubernetes chart, SLA, security audit report |
 
-### Что в open-source (всегда бесплатно)
+### What's in open-source (always free)
 
 - MCP server (stdio + HTTP)
 - Stub + CDP backend
 - PolicyGuard (basic)
 - Session management
-- Все MCP tools (goto, snapshot, markdown, click, fill, tabs, status)
-- Docker образ
-- Документация
+- All MCP tools (goto, snapshot, markdown, click, fill, tabs, status)
+- Docker image
+- Documentation
 
-### Что в платном tier
+### What's in the paid tier
 
 - Audit log (structured JSON)
 - Content blocking (AdBlock lists)
@@ -438,89 +438,89 @@ impl RateLimiter {
 - Priority support
 - Security audit
 
-### Альтернативные модели (отклонены)
+### Alternative Models (Rejected)
 
-| Модель | Почему нет |
-|--------|-----------|
-| SaaS | Конкуренция с Browserbase, дорого, противоречит on-premise ценностям |
-| Usage-based | Сложно мерить, unpredictable для пользователей |
-| Dual license (AGPL) | Отпугивает enterprise, сложно управлять |
+| Model | Why Not |
+|-------|---------|
+| SaaS | Competes with Browserbase, expensive, contradicts on-premise values |
+| Usage-based | Hard to meter, unpredictable for users |
+| Dual license (AGPL) | Scares off enterprise, hard to manage |
 
 ---
 
-## 5. Маркетинг
+## 5. Marketing
 
-### Каналы
+### Channels
 
-| Канал | Аудитория | Действие |
-|-------|-----------|----------|
+| Channel | Audience | Action |
+|---------|----------|--------|
 | **GitHub** | Developers | Open-source, good first issues, Discussions |
-| **MCP ecosystem** | AI agent builders | Listing на mcp.so, Smithery, PulseMCP |
+| **MCP ecosystem** | AI agent builders | Listing on mcp.so, Smithery, PulseMCP |
 | **Hacker News** | Tech-savvy | Launch post (Show HN) |
 | **Reddit** | r/MachineLearning, r/LocalLLaMA | Demo + discussion |
-| **Twitter/X** | AI community | Thread с демо |
-| **Discord** | Community | Сервер для поддержки |
+| **Twitter/X** | AI community | Thread with demo |
+| **Discord** | Community | Support server |
 | **Conferences** | Enterprise | MCP / AI agent meetup talks |
 
-### Контент-план
+### Content Plan
 
-| Неделя | Контент |
-|--------|---------|
-| 1-2 | Blog: "Почему Rust + MCP для browser automation" |
-| 3-4 | Demo video: Kovax в Cursor |
-| 5-6 | Blog: "Policy-first browser access для AI агентов" |
+| Week | Content |
+|------|---------|
+| 1-2 | Blog: "Why Rust + MCP for browser automation" |
+| 3-4 | Demo video: Kovax in Cursor |
+| 5-6 | Blog: "Policy-first browser access for AI agents" |
 | 7-8 | Show HN launch |
-| 9-10 | Tutorial: "Стройте browser агентов за 10 минут" |
-| 11-12 | Case study: enterprise piloto |
+| 9-10 | Tutorial: "Build browser agents in 10 minutes" |
+| 11-12 | Case study: enterprise pilot |
 
-### Позиционные сообщения
+### Positioning Messages
 
-**Для developers:**
-> "Один бинарник. Ноль зависимостей. MCP из коробки. Ваш агент получает доступ к вебу за 30 секунд."
+**For developers:**
+> "One binary. Zero dependencies. MCP out of the box. Your agent gets web access in 30 seconds."
 
-**Для enterprise:**
-> "AI-агенты не должны иметь доступ к вашей приватной сети. Kovax блокирует это по умолчанию."
+**For enterprise:**
+> "AI agents should not have access to your private network. Kovax blocks it by default."
 
-**Для MCP экосистемы:**
-> "Нативный MCP browser server. Не обёртка над Python. Не облако. Rust."
+**For the MCP ecosystem:**
+> "Native MCP browser server. Not a Python wrapper. Not the cloud. Rust."
 
 ---
 
-## 6. Метрики успеха
+## 6. Success Metrics
 
-### Фаза 0 (Недели 1–2)
+### Phase 0 (Weeks 1–2)
 
-| Метрика | Цель |
-|---------|------|
+| Metric | Target |
+|--------|--------|
 | Unit tests | 15+ |
 | Integration tests | 5+ |
 | CI platforms | 3 (Linux, Windows, macOS) |
 | `cargo test` pass rate | 100% |
 
-### Фаза 1 (Недели 3–6)
+### Phase 1 (Weeks 3–6)
 
-| Метрика | Цель |
-|---------|------|
+| Metric | Target |
+|--------|--------|
 | GitHub stars | 50+ |
 | GitHub forks | 10+ |
 | Downloads (crates.io) | 200+ |
 | Docker pulls | 100+ |
-| Активные users (issues/discussions) | 5+ |
+| Active users (issues/discussions) | 5+ |
 
-### Фаза 2 (Недели 7–12)
+### Phase 2 (Weeks 7–12)
 
-| Метрика | Цель |
-|---------|------|
+| Metric | Target |
+|--------|--------|
 | GitHub stars | 200+ |
-| Enterprise pilota | 3+ |
+| Enterprise pilots | 3+ |
 | Revenue | $1,000+ MRR |
 | Contributors | 5+ |
 | SDK languages | 2 (Rust, Python) |
 
-### Фаза 3 (Недели 13–24)
+### Phase 3 (Weeks 13–24)
 
-| Метрика | Цель |
-|---------|------|
+| Metric | Target |
+|--------|--------|
 | GitHub stars | 500+ |
 | Monthly active users | 100+ |
 | Revenue | $5,000+ MRR |
@@ -530,75 +530,75 @@ impl RateLimiter {
 
 ---
 
-## 7. Риски и митигция
+## 7. Risks and Mitigation
 
-| # | Риск | Вероятность | Влияние | Митигция |
-|---|------|-------------|---------|----------|
-| R1 | MCP не станет мейнстримом | 30% | Критическое | Добавить HTTP transport, SDK для прямых вызовов |
-| R2 | Browser Use добавит MCP + policy | 40% | Высокое | Ускориться, сделать policy layer лучшим на рынке |
-| R3 | Chrome-only ограничение | 60% | Среднее | Lightpanda (Фаза 1), Firefox (Фаза 3) |
-| R4 | Rust barrier от комьюнити | 70% | Среднее | Python SDK, TypeScript SDK, документация |
-| R5 | chromiumoxide unmaintained | 20% | Высокое | Fallback на прямой CDP WebSocket |
-| R6 | Конкуренция ценой (бесплатные альтернативы) | 50% | Среднее | Enterprise features (audit, RBAC, SLA) |
-| R7 | Безопасность (уязвимость в Kovax) | 15% | Критическое | Security audit, fuzzing, minimal deps |
+| # | Risk | Probability | Impact | Mitigation |
+|---|------|-------------|--------|------------|
+| R1 | MCP won't become mainstream | 30% | Critical | Add HTTP transport, SDK for direct calls |
+| R2 | Browser Use adds MCP + policy | 40% | High | Move fast, make the policy layer the best on the market |
+| R3 | Chrome-only limitation | 60% | Medium | Lightpanda (Phase 1), Firefox (Phase 3) |
+| R4 | Rust barrier from the community | 70% | Medium | Python SDK, TypeScript SDK, documentation |
+| R5 | chromiumoxide unmaintained | 20% | High | Fallback to direct CDP WebSocket |
+| R6 | Price competition (free alternatives) | 50% | Medium | Enterprise features (audit, RBAC, SLA) |
+| R7 | Security (vulnerability in Kovax) | 15% | Critical | Security audit, fuzzing, minimal deps |
 
-### Стратегия митигция R2 (Browser Use добавит MCP)
+### Mitigation Strategy for R2 (Browser Use adds MCP)
 
-1. **Скорость**: Выйти на рынок за 6 недель, не за 6 месяцев
-2. **Focus**: Policy layer как ключевое отличие — Browser Use не приоритизирует это
-3. **Rust advantage**: Один бинарник vs Python + зависимости — реальное преимущество для enterprise
-4. **Не гнаться**: Лучше сделать 5 фич отлично, чем 20 посредственно
-
----
-
-## 8. Технический долг и ограничения
-
-### Текущий технический долг
-
-| Проблема | Файл | Критичность | Когда чинить |
-|----------|------|-------------|-------------|
-| CDP click/fill через JS injection (не через CDP Input domain) | `src/browser/cdp.rs` | Средняя | Фаза 1 |
-| Нет graceful shutdown Chrome | `src/browser/cdp.rs` | Средняя | Фаза 0 |
-| `list_tabs()` не возвращает реальный active tab | `src/browser/cdp.rs` | Низкая | Фаза 1 |
-| Нет timeout на navigation | `src/browser/cdp.rs` | Средняя | Фаза 0 |
-| Stub backend не потокобезопасен для concurrent access | `src/browser/stub.rs` | Низкая | Фаза 1 |
-| Конфиг не загружается из TOML | `src/main.rs` | Высокая | Фаза 0 |
-
-### Ограничения v0.2
-
-- Только Chromium (нет Firefox/Safari)
-- Нет vision/screenshot analysis (только capture)
-- Нет form auto-detection
-- Ref система упрощена (index-based, не DOM-based)
-- Один Chrome process на сервер (нет pool)
+1. **Speed**: Go to market in 6 weeks, not 6 months
+2. **Focus**: The policy layer as the key differentiator — Browser Use won't prioritize this
+3. **Rust advantage**: One binary vs Python + dependencies — a real advantage for enterprise
+4. **Don't chase**: Better to ship 5 features excellently than 20 mediocly
 
 ---
 
-## 9. Roadmap (сводка)
+## 8. Technical Debt and Limitations
+
+### Current Technical Debt
+
+| Problem | File | Severity | When to Fix |
+|---------|------|----------|-------------|
+| CDP click/fill via JS injection (not via CDP Input domain) | `src/browser/cdp.rs` | Medium | Phase 1 |
+| No graceful Chrome shutdown | `src/browser/cdp.rs` | Medium | Phase 0 |
+| `list_tabs()` doesn't return the real active tab | `src/browser/cdp.rs` | Low | Phase 1 |
+| No timeout on navigation | `src/browser/cdp.rs` | Medium | Phase 0 |
+| Stub backend not thread-safe for concurrent access | `src/browser/stub.rs` | Low | Phase 1 |
+| Config not loaded from TOML | `src/main.rs` | High | Phase 0 |
+
+### v0.2 Limitations
+
+- Chromium only (no Firefox/Safari)
+- No vision/screenshot analysis (capture only)
+- No form auto-detection
+- Ref system simplified (index-based, not DOM-based)
+- One Chrome process per server (no pool)
+
+---
+
+## 9. Roadmap (Summary)
 
 ```
-Фаза 0: Стабилизация          ██░░░░░░░░░░░░░░░░░░░░  Недели 1–2
-  ├── Интеграционные тесты
-  ├── Скриншоты
-  ├── Конфиг из TOML
+Phase 0: Stabilization         ██░░░░░░░░░░░░░░░░░░░░  Weeks 1–2
+  ├── Integration tests
+  ├── Screenshots
+  ├── Config from TOML
   └── CI
 
-Фаза 1: MVP                   ░░████░░░░░░░░░░░░░░░░  Недели 3–6
+Phase 1: MVP                    ░░████░░░░░░░░░░░░░░░░  Weeks 3–6
   ├── HTTP transport
   ├── Docker
   ├── Lightpanda
   ├── Python SDK
-  └── Публикация (crates.io, releases)
+  └── Publication (crates.io, releases)
 
-Фаза 2: Enterprise            ░░░░░░░░████░░░░░░░░░░  Недели 7–12
+Phase 2: Enterprise             ░░░░░░░░████░░░░░░░░░░  Weeks 7–12
   ├── Audit log
   ├── Content blocking
   ├── Proxy + cookies
   ├── RBAC
   ├── Kubernetes
-  └── Монетизация
+  └── Monetization
 
-Фаза 3: Масштабирование       ░░░░░░░░░░░░░░████░░░░  Недели 13–24
+Phase 3: Scaling                ░░░░░░░░░░░░░░████░░░░  Weeks 13–24
   ├── Firefox backend
   ├── Plugin system
   ├── JS/TS SDK
@@ -608,72 +608,72 @@ impl RateLimiter {
 
 ---
 
-## 10. Ближайшие шаги (на эта неделю)
+## 10. Next Steps (This Week)
 
-### Неделя 1
+### Week 1
 
-- [ ] **Пн–Вт**: Интеграционные тесты CDP backend (`tests/cdp_integration.rs`)
-- [ ] **Ср–Ч**: Скриншоты (add to `BrowserBackend` trait + CDP impl + MCP tool)
-- [ ] **Пт**: Загрузка конфига из `config/default.toml`
+- [ ] **Mon–Tue**: CDP backend integration tests (`tests/cdp_integration.rs`)
+- [ ] **Wed–Thu**: Screenshots (add to `BrowserBackend` trait + CDP impl + MCP tool)
+- [ ] **Fri**: Config loading from `config/default.toml`
 
-### Неделя 2
+### Week 2
 
-- [ ] **Пн–Вт**: GitHub Actions CI (build + test + clippy на 3 OS)
-- [ ] **Ср**: Обработка ошибок Chrome (timeout, crash recovery)
-- [ ] **Чт**: CHANGELOG.md, обновить README
-- [ ] **Пт**: Code review, cleanup, tag v0.2.0-alpha.1
-
----
-
-## Приложение A: Конкурентный ландшафт
-
-### Прямые конкуренты
-
-| Продукт | Сильные стороны | Слабые стороны | Наша реакция |
-|---------|----------------|----------------|-------------|
-| Browser Use | Экосистема, звёзды, Python | Python deps, нет policy, нет MCP native | Policy + Rust + MCP native |
-| Vercel agent-browser | Rust, CLI | Нет MCP, нет policy, нет sessions | MCP + policy + sessions |
-| Playwright MCP | Официальный от Microsoft | Heavy, нет policy, Python/Node | Lightweight + policy |
-
-### Косвенные конкуренты
-
-| Продукт | Угроза | Наша реакция |
-|---------|--------|-------------|
-| Anthropic Computer Use | Встроен в Claude | Мы — для кастомных агентов, не только Claude |
-| OpenAI Operator | Облачный, vision | Мы — on-premise, security |
-| Firecrawl | API, простой | Мы — interactive (click/fill), не только scraping |
-
-### Наш ров (moat)
-
-1. **Policy layer** — никто в MCP browser space не делает так глубоко
-2. **Rust binary** — один .exe, нет зависимостей
-3. **MCP native** — не обёртка, а нативная реализация
-4. **On-premise first** — enterprise-ready с первого дня
+- [ ] **Mon–Tue**: GitHub Actions CI (build + test + clippy on 3 OS)
+- [ ] **Wed**: Chrome error handling (timeout, crash recovery)
+- [ ] **Thu**: CHANGELOG.md, update README
+- [ ] **Fri**: Code review, cleanup, tag v0.2.0-alpha.1
 
 ---
 
-## Приложение B: Технические зависимости
+## Appendix A: Competitive Landscape
 
-| Crate | Версия | Назначение | Риск |
-|-------|--------|-----------|------|
-| `rmcp` | 3.13 | MCP server framework | Низкий — активный проект |
-| `chromiumoxide` | 0.9 | CDP client | Средний — проверить maintenance |
-| `tokio` | 1 | Async runtime | Низкий — стандарт де-факто |
-| `serde` | 1 | Serialization | Низкий |
-| `uuid` | 1 | ID generation | Низкий |
-| `url` | 2 | URL parsing | Низкий |
-| `tracing` | 0.1 | Logging | Низкий |
+### Direct Competitors
 
-### Митигция для chromiumoxide
+| Product | Strengths | Weaknesses | Our Response |
+|---------|-----------|------------|--------------|
+| Browser Use | Ecosystem, stars, Python | Python deps, no policy, no native MCP | Policy + Rust + native MCP |
+| Vercel agent-browser | Rust, CLI | No MCP, no policy, no sessions | MCP + policy + sessions |
+| Playwright MCP | Official from Microsoft | Heavy, no policy, Python/Node | Lightweight + policy |
 
-Если `chromiumoxide` перестанет поддерживаться:
-1. Fork и maintain internally
-2. Переход на прямой CDP WebSocket (tungstenite + serde)
-3. Альтернатива: `headless_chrome` crate
+### Indirect Competitors
+
+| Product | Threat | Our Response |
+|---------|--------|--------------|
+| Anthropic Computer Use | Built into Claude | We're for custom agents, not just Claude |
+| OpenAI Operator | Cloud, vision | We're on-premise, security |
+| Firecrawl | API, simple | We're interactive (click/fill), not just scraping |
+
+### Our Moat
+
+1. **Policy layer** — no one in the MCP browser space does it this deeply
+2. **Rust binary** — one .exe, no dependencies
+3. **MCP native** — not a wrapper, but a native implementation
+4. **On-premise first** — enterprise-ready from day one
 
 ---
 
-## Приложение C: Структура репозитория (целевая)
+## Appendix B: Technical Dependencies
+
+| Crate | Version | Purpose | Risk |
+|-------|---------|---------|------|
+| `rmcp` | 3.13 | MCP server framework | Low — active project |
+| `chromiumoxide` | 0.9 | CDP client | Medium — check maintenance |
+| `tokio` | 1 | Async runtime | Low — de-facto standard |
+| `serde` | 1 | Serialization | Low |
+| `uuid` | 1 | ID generation | Low |
+| `url` | 2 | URL parsing | Low |
+| `tracing` | 0.1 | Logging | Low |
+
+### Mitigation for chromiumoxide
+
+If `chromiumoxide` stops being maintained:
+1. Fork and maintain internally
+2. Migrate to direct CDP WebSocket (tungstenite + serde)
+3. Alternative: `headless_chrome` crate
+
+---
+
+## Appendix C: Repository Structure (Target)
 
 ```
 kovax-mcp/
@@ -715,7 +715,7 @@ kovax-mcp/
 │   ├── deployment.md        # (NEW)
 │   ├── security.md          # (NEW)
 │   └── plan/
-│       └── market-entry.md  # Этот документ
+│       └── market-entry.md  # This document
 ├── .github/
 │   └── workflows/
 │       ├── ci.yml           # (NEW)
@@ -729,4 +729,4 @@ kovax-mcp/
 
 ---
 
-*Документ обновлять по мере продвижения по фазам.*
+*Update this document as the phases progress.*

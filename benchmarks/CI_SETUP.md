@@ -1,40 +1,40 @@
 # CI Benchmark Automation
 
-Автоматическое обновление benchmark-результатов в README после каждого CI-прогона.
+Automatic updating of benchmark results in README after each CI run.
 
-## Как это работает
+## How it works
 
-1. **CI job `benchmark`** запускается после успешного прохождения основных тестов (`needs: check`)
-2. Запускает `python benchmarks/update_readme.py`, который:
-   - Выполняет `benchmarks/token_benchmark.py`
-   - Генерирует таблицу с результатами
-   - Обновляет секции `## Results`, `### Key ratios`, `### Ref system efficiency` в `benchmarks/README.md`
-   - Экспортирует данные в `benchmarks/results.json`
-3. Если файлы изменились и это push (не PR), коммитит изменения обратно в репозиторий
+1. **CI job `benchmark`** runs after the main tests pass successfully (`needs: check`)
+2. Runs `python benchmarks/update_readme.py`, which:
+   - Executes `benchmarks/token_benchmark.py`
+   - Generates a results table
+   - Updates the `## Results`, `### Key ratios`, `### Ref system efficiency` sections in `benchmarks/README.md`
+   - Exports data to `benchmarks/results.json`
+3. If files changed and it is a push (not a PR), commits the changes back to the repository
 
-## Структура файлов
+## File structure
 
 ```
 benchmarks/
-├── README.md           # Обновляется автоматически с результатами
-├── results.json        # Структурированные данные (обновляется автоматически)
-├── token_benchmark.py  # Основной benchmark (запускаетсяupdate_readme.py)
-└── update_readme.py    # Скрипт обновления README
+├── README.md           # Automatically updated with results
+├── results.json        # Structured data (updated automatically)
+├── token_benchmark.py  # Main benchmark (run by update_readme.py)
+└── update_readme.py    # Script that updates README
 ```
 
-## Ручной запуск
+## Manual run
 
 ```bash
-# Запустить benchmark и обновить README локально
+# Run benchmark and update README locally
 python benchmarks/update_readme.py
 
-# Только запустить benchmark (без обновления README)
+# Run benchmark only (without updating README)
 python benchmarks/token_benchmark.py
 ```
 
 ## CI Workflow
 
-Файл: `.github/workflows/ci.yml`
+File: `.github/workflows/ci.yml`
 
 ```yaml
 benchmark:
@@ -47,44 +47,44 @@ benchmark:
     - uses: actions/checkout@v5
     - uses: actions/setup-python@v5
     - run: python benchmarks/update_readme.py
-    - run: git diff --quiet ... # проверка изменений
-    - run: git commit && git push # коммит если есть изменения
+    - run: git diff --quiet ... # check for changes
+    - run: git commit && git push # commit if there are changes
 ```
 
-**Особенности:**
-- Запускается только на push (не на PR), чтобы не создаать лишние коммиты в PR
-- Использует `[skip ci]` в commit message, чтобы не запускать CI повторно
-- Требует `permissions: contents: write` для push
+**Features:**
+- Runs only on push (not on PR), to avoid creating extra commits in PRs
+- Uses `[skip ci]` in commit message to avoid triggering CI again
+- Requires `permissions: contents: write` for push
 
-## Что обновляется в README
+## What gets updated in README
 
-Автоматически обновляются три секции:
+Three sections are updated automatically:
 
-1. **## Results** — таблица с токенами и символами для каждого формата
-2. **### Key ratios** — ключевые соотношения (5x vs HTML, 12x vs screenshots)
-3. **### Ref system efficiency** — экономия на ref-системе
+1. **## Results** — table with tokens and characters for each format
+2. **### Key ratios** — key ratios (5x vs HTML, 12x vs screenshots)
+3. **### Ref system efficiency** — savings with the ref system
 
-Остальная часть README (методология, объяснения) не меняется.
+The rest of the README (methodology, explanations) is not changed.
 
-## Проверка
+## Verification
 
-После первого CI-прогона на push:
-1. Зайди в Actions → вкладка "Token Efficiency Benchmark"
-2. Убедись, что job прошёл успешно
-3. Проверь, что был создан коммит с сообщением "chore: update benchmark results [skip ci]"
-4. Открой `benchmarks/README.md` — должна быть свежая дата в секции Results
+After the first CI run on push:
+1. Go to Actions → "Token Efficiency Benchmark" tab
+2. Make sure the job passed successfully
+3. Check that a commit was created with the message "chore: update benchmark results [skip ci]"
+4. Open `benchmarks/README.md` — there should be a fresh date in the Results section
 
 ## Troubleshooting
 
-**Benchmark не запускается:**
-- Проверь, что job `check` прошёл успешно (benchmark зависит от него)
-- Убедись, что Python 3.11 доступен на runner
+**Benchmark does not run:**
+- Check that the `check` job passed successfully (benchmark depends on it)
+- Make sure Python 3.11 is available on the runner
 
-**README не обновляется:**
-- Проверь логи job — может быть ошибка в `update_readme.py`
-- Убедись, что есть `permissions: contents: write` в workflow
-- Проверь, что это push event (не PR)
+**README is not updated:**
+- Check job logs — there may be an error in `update_readme.py`
+- Make sure `permissions: contents: write` is present in the workflow
+- Check that it is a push event (not a PR)
 
-**Коммит не создаётся:**
-- Убедись, что файлы действительно изменились (`git diff`)
-- Проверь, что workflow запускается на push, а не на PR
+**Commit is not created:**
+- Make sure the files actually changed (`git diff`)
+- Check that the workflow runs on push, not on PR
