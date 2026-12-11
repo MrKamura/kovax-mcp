@@ -1,5 +1,5 @@
 use anyhow::Result;
-use kovax_mcp::{AppConfig, KovaxServer};
+use kovax_mcp::{AppConfig, CookieStore, KovaxServer};
 use rmcp::{
     transport::{
         stdio,
@@ -29,11 +29,17 @@ async fn main() -> Result<()> {
 
     tracing::info!("backend kind: {backend_kind}");
 
+    let cookies_dir = config.resolve_cookies_dir();
+    let cookie_store = CookieStore::new(&cookies_dir);
+    if cookie_store.enabled() {
+        tracing::info!("cookie persistence enabled: {cookies_dir}");
+    }
+
     let server = match backend_kind.as_str() {
         "cdp" => {
             tracing::info!("using CDP backend (real Chromium)");
             let cdp_config = config.to_cdp_config();
-            KovaxServer::with_cdp_config(policy, cdp_config).await?
+            KovaxServer::with_cdp_and_cookies(policy, cdp_config, cookie_store).await?
         }
         _ => {
             tracing::info!("using stub backend");

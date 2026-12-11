@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Content blocking** (`src/content_block.rs`) — domain-based ad/tracker blocking with built-in blocklist (40+ domains), custom block/allow lists, subdomain matching
 - **Cookie persistence** (`src/cookie_store.rs`) — save/load cookies to disk per session label for login session reuse across restarts
 - **Cookie MCP tools** — `get_cookies`, `set_cookies`, `clear_cookies` on `BrowserBackend` trait
+- **Cookie auto-save on session close** — cookies extracted from browser and saved to disk
+- **Cookie auto-load on session create** — cookies restored from disk when session label matches a saved profile
 - **macOS release builds** in CI
 - Config sections: `[audit]`, `[rate_limit]`, `[content_block]`, `[cookies]` in `config/default.toml`
 - Env vars: `KOVAX_AUDIT_LOG`, `KOVAX_COOKIES_DIR`

@@ -137,6 +137,32 @@ impl KovaxServer {
         })
     }
 
+    /// Create a server with CDP backend and cookie persistence.
+    pub async fn with_cdp_and_cookies(
+        policy: PolicyConfig,
+        cdp_config: crate::browser::CdpConfig,
+        cookie_store: crate::cookie_store::CookieStore,
+    ) -> Result<Self, KovaxError> {
+        let policy = Arc::new(PolicyGuard::new(policy));
+
+        let cdp_backend = crate::browser::CdpBackend::new(cdp_config).await?;
+        let cdp_backend = Arc::new(cdp_backend);
+
+        let backend_factory: Arc<
+            dyn Fn() -> Arc<dyn crate::browser::BrowserBackend> + Send + Sync,
+        > = Arc::new(move || cdp_backend.clone() as Arc<dyn crate::browser::BrowserBackend>);
+
+        let store = Arc::new(SessionStore::with_cookie_store(
+            policy,
+            backend_factory,
+            Arc::new(cookie_store),
+        ));
+        Ok(Self {
+            store,
+            tool_router: Self::tool_router(),
+        })
+    }
+
     async fn resolve_session(&self, session_id: Option<String>) -> Result<String, CallToolResult> {
         match session_id {
             Some(id) => Ok(id),

@@ -1,6 +1,7 @@
 //! Multi-session store — each agent conversation can own an isolated browsing session.
 
 use crate::browser::{BrowserBackend, TabInfo};
+use crate::cookie_store::CookieStore;
 use crate::error::{KovaxError, Result};
 use crate::policy::PolicyGuard;
 use serde::{Deserialize, Serialize};
@@ -28,6 +29,7 @@ pub struct SessionStore {
     sessions: Mutex<HashMap<String, Session>>,
     policy: Arc<PolicyGuard>,
     backend_factory: Arc<dyn Fn() -> Arc<dyn BrowserBackend> + Send + Sync>,
+    cookie_store: Arc<CookieStore>,
 }
 
 impl SessionStore {
@@ -35,10 +37,19 @@ impl SessionStore {
         policy: Arc<PolicyGuard>,
         backend_factory: Arc<dyn Fn() -> Arc<dyn BrowserBackend> + Send + Sync>,
     ) -> Self {
+        Self::with_cookie_store(policy, backend_factory, Arc::new(CookieStore::new("")))
+    }
+
+    pub fn with_cookie_store(
+        policy: Arc<PolicyGuard>,
+        backend_factory: Arc<dyn Fn() -> Arc<dyn BrowserBackend> + Send + Sync>,
+        cookie_store: Arc<CookieStore>,
+    ) -> Self {
         Self {
             sessions: Mutex::new(HashMap::new()),
             policy,
             backend_factory,
+            cookie_store,
         }
     }
 
@@ -58,6 +69,29 @@ impl SessionStore {
         let id = Uuid::new_v4().to_string();
         let backend = (self.backend_factory)();
         let tab = backend.create_tab(None).await?;
+
+        // Load persisted cookies if label is provided and cookie store is enabled
+        if let Some(ref lbl) = label {
+            if self.cookie_store.enabled() {
+                match self.cookie_store.load(lbl) {
+                    Ok(cookies) if !cookies.is_empty() => {
+                        tracing::info!(
+                            "session {}: loaded {} cookies for profile '{}'",
+                            id,
+                            cookies.len(),
+                            lbl
+                        );
+                        if let Err(e) = backend.set_cookies(&tab.id, &cookies).await {
+                            tracing::warn!("session {}: failed to restore cookies: {e}", id);
+                        }
+                    }
+                    Ok(_) => {}
+                    Err(e) => {
+                        tracing::warn!("session {}: failed to load cookies: {e}", id);
+                    }
+                }
+            }
+        }
 
         let info = SessionInfo {
             id: id.clone(),
@@ -97,9 +131,41 @@ impl SessionStore {
 
     pub async fn close(&self, session_id: &str) -> Result<()> {
         let mut sessions = self.sessions.lock().await;
-        if sessions.remove(session_id).is_none() {
-            return Err(KovaxError::SessionNotFound(session_id.into()));
+        let session = sessions
+            .remove(session_id)
+            .ok_or_else(|| KovaxError::SessionNotFound(session_id.into()))?;
+
+        // Save cookies if label is provided and cookie store is enabled
+        if let Some(ref label) = session.label {
+            if self.cookie_store.enabled() {
+                if let Some(ref tab_id) = session.active_tab {
+                    match session.backend.get_cookies(tab_id).await {
+                        Ok(cookies) if !cookies.is_empty() => {
+                            tracing::info!(
+                                "session {}: saving {} cookies for profile '{}'",
+                                session_id,
+                                cookies.len(),
+                                label
+                            );
+                            if let Err(e) = self.cookie_store.save(label, &cookies) {
+                                tracing::warn!(
+                                    "session {}: failed to save cookies: {e}",
+                                    session_id
+                                );
+                            }
+                        }
+                        Ok(_) => {}
+                        Err(e) => {
+                            tracing::warn!(
+                                "session {}: failed to extract cookies: {e}",
+                                session_id
+                            );
+                        }
+                    }
+                }
+            }
         }
+
         Ok(())
     }
 
