@@ -78,17 +78,17 @@ impl FirefoxBbackend {
             // Firefox proxy configuration via preferences
             let mut prefs =
                 thirtyfour::common::capabilities::firefox::FirefoxPreferences::default();
-            prefs.insert("network.proxy.type".to_string(), serde_json::json!(1)); // Manual proxy
+            prefs.set("network.proxy.type".to_string(), serde_json::json!(1)); // Manual proxy
 
             if proxy.starts_with("socks5://") {
                 let addr = proxy.trim_start_matches("socks5://");
                 let parts: Vec<&str> = addr.split(':').collect();
                 if parts.len() == 2 {
-                    prefs.insert(
+                    prefs.set(
                         "network.proxy.socks".to_string(),
                         serde_json::json!(parts[0]),
                     );
-                    prefs.insert(
+                    prefs.set(
                         "network.proxy.socks_port".to_string(),
                         serde_json::json!(parts[1].parse::<i32>().unwrap_or(1080)),
                     );
@@ -97,11 +97,11 @@ impl FirefoxBbackend {
                 let addr = proxy.trim_start_matches("http://");
                 let parts: Vec<&str> = addr.split(':').collect();
                 if parts.len() == 2 {
-                    prefs.insert(
+                    prefs.set(
                         "network.proxy.http".to_string(),
                         serde_json::json!(parts[0]),
                     );
-                    prefs.insert(
+                    prefs.set(
                         "network.proxy.http_port".to_string(),
                         serde_json::json!(parts[1].parse::<i32>().unwrap_or(8080)),
                     );
@@ -157,7 +157,7 @@ impl FirefoxBbackend {
             .await
             .map_err(|e| KovaxError::Backend(format!("failed to execute a11y script: {e}")))?;
 
-        if let Some(json_str) = result.as_str() {
+        if let Some(json_str) = result.value().and_then(|v| v.as_str()) {
             if let Ok(elements) = serde_json::from_str::<Vec<serde_json::Value>>(json_str) {
                 for (idx, el) in elements.into_iter().enumerate() {
                     let ref_id = format!("e{}", idx + 1);
@@ -302,7 +302,10 @@ impl BrowserBackend for FirefoxBbackend {
             .await
             .map_err(|e| KovaxError::Backend(format!("markdown extraction failed: {e}")))?;
 
-        let text = result.as_str().unwrap_or("(empty page)");
+        let text = result
+            .value()
+            .and_then(|v| v.as_str())
+            .unwrap_or("(empty page)");
         Ok(text.to_string())
     }
 
@@ -542,7 +545,7 @@ impl BrowserBackend for FirefoxBbackend {
             .ok_or_else(|| KovaxError::Backend("driver not initialized".into()))?;
 
         let cookies = driver
-            .all_cookies()
+            .get_all_cookies()
             .await
             .map_err(|e| KovaxError::Backend(format!("get_cookies failed: {e}")))?;
 
@@ -557,10 +560,10 @@ impl BrowserBackend for FirefoxBbackend {
                 http_only: c.http_only(),
                 expires: c.expiry().and_then(|e| {
                     // Convert NaiveDateTime to Unix timestamp
-                    use std::time::{SystemTime, UNIX_EPOCH};
-                    let duration = e.signed_duration_since(
-                        chrono::NaiveDateTime::from_timestamp_opt(0, 0).unwrap_or_default(),
-                    );
+                    let epoch = chrono::DateTime::from_timestamp(0, 0)
+                        .map(|dt| dt.naive_utc())
+                        .unwrap_or_default();
+                    let duration = e.signed_duration_since(epoch);
                     Some(duration.num_milliseconds() as f64 / 1000.0)
                 }),
             })
@@ -579,7 +582,7 @@ impl BrowserBackend for FirefoxBbackend {
             .ok_or_else(|| KovaxError::Backend("driver not initialized".into()))?;
 
         for cookie in cookies {
-            let mut builder = thirtyfour::CookieBuilder::new(&cookie.name, &cookie.value)
+            let mut builder = thirtyfour::prelude::CookieBuilder::new(&cookie.name, &cookie.value)
                 .domain(&cookie.domain)
                 .path(&cookie.path);
 
@@ -591,8 +594,9 @@ impl BrowserBackend for FirefoxBbackend {
             }
             if let Some(expiry) = cookie.expires {
                 // Convert Unix timestamp to NaiveDateTime
-                let expiry_time = chrono::NaiveDateTime::from_timestamp_opt(expiry as i64, 0)
-                    .unwrap_or_else(|| chrono::NaiveDateTime::from_timestamp_opt(0, 0).unwrap());
+                let expiry_time = chrono::DateTime::from_timestamp(expiry as i64, 0)
+                    .map(|dt| dt.naive_utc())
+                    .unwrap_or_else(|| chrono::DateTime::from_timestamp(0, 0).unwrap().naive_utc());
                 builder = builder.expiry(expiry_time);
             }
 
