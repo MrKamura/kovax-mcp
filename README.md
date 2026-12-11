@@ -26,20 +26,18 @@ Not a human Chrome replacement. Kovax gives agents **cheap observations** (a11y 
 
 ## Download
 
-Pre-built binaries for every push to `master`:
+Pre-built binaries are attached to every [GitHub Release](https://github.com/MrKamura/kovax-mcp/releases):
 
-| Platform | Download |
-|----------|----------|
-| **Windows** x86_64 | [kovax-mcp-windows-x86_64.exe](https://github.com/MrKamura/kovax-mcp/actions) |
-| **Linux** x86_64 | [kovax-mcp-linux-x86_64](https://github.com/MrKamura/kovax-mcp/actions) |
-| **macOS** aarch64 | [kovax-mcp-macos-aarch64](https://github.com/MrKamura/kovax-mcp/actions) |
+| Platform | File |
+|----------|------|
+| **Windows** x86_64 | `kovax-mcp-windows-x86_64.exe` |
+| **Linux** x86_64 | `kovax-mcp-linux-x86_64` |
+| **macOS** x86_64 | `kovax-mcp-macos-x86_64` |
+| **macOS** aarch64 | `kovax-mcp-macos-aarch64` |
 
-Go to [Actions](https://github.com/MrKamura/kovax-mcp/actions), pick the latest successful run, and download artifacts from the bottom of the page.
+Each binary has a `.sha256` checksum file for verification.
 
-Or use the script:
-```bash
-./scripts/download-ci-build.sh
-```
+**Latest release:** [v0.6.0](https://github.com/MrKamura/kovax-mcp/releases/latest)
 
 ## Quick start
 

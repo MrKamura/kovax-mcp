@@ -7,10 +7,11 @@ on:
 
 env:
   CARGO_TERM_COLOR: always
+  BIN_NAME: kovax-mcp
 
 jobs:
   build-linux:
-    name: Build (Linux)
+    name: Build (Linux x86_64)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -31,14 +32,21 @@ jobs:
       - name: Build release
         run: cargo build --release
 
+      - name: Prepare artifact
+        run: |
+          mkdir -p dist
+          cp target/release/kovax-mcp dist/${BIN_NAME}-linux-x86_64
+          cd dist
+          sha256sum ${BIN_NAME}-linux-x86_64 > ${BIN_NAME}-linux-x86_64.sha256
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: kovax-mcp-linux-x86_64
-          path: target/release/kovax-mcp
+          path: dist/
 
   build-windows:
-    name: Build (Windows)
+    name: Build (Windows x86_64)
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
@@ -59,14 +67,57 @@ jobs:
       - name: Build release
         run: cargo build --release
 
+      - name: Prepare artifact
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp target/release/kovax-mcp.exe dist/${BIN_NAME}-windows-x86_64.exe
+          cd dist
+          sha256sum ${BIN_NAME}-windows-x86_64.exe > ${BIN_NAME}-windows-x86_64.exe.sha256
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: kovax-mcp-windows-x86_64
-          path: target/release/kovax-mcp.exe
+          path: dist/
 
-  build-macos:
-    name: Build (macOS)
+  build-macos-x86:
+    name: Build (macOS x86_64)
+    runs-on: macos-13
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: macos-x86-cargo-release-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Build release
+        run: cargo build --release
+
+      - name: Prepare artifact
+        run: |
+          mkdir -p dist
+          cp target/release/kovax-mcp dist/${BIN_NAME}-macos-x86_64
+          cd dist
+          shasum -a 256 ${BIN_NAME}-macos-x86_64 > ${BIN_NAME}-macos-x86_64.sha256
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kovax-mcp-macos-x86_64
+          path: dist/
+
+  build-macos-arm:
+    name: Build (macOS aarch64)
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -82,20 +133,27 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: ${{ runner.os }}-cargo-release-${{ hashFiles('**/Cargo.lock') }}
+          key: macos-arm-cargo-release-${{ hashFiles('**/Cargo.lock') }}
 
       - name: Build release
         run: cargo build --release
+
+      - name: Prepare artifact
+        run: |
+          mkdir -p dist
+          cp target/release/kovax-mcp dist/${BIN_NAME}-macos-aarch64
+          cd dist
+          shasum -a 256 ${BIN_NAME}-macos-aarch64 > ${BIN_NAME}-macos-aarch64.sha256
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: kovax-mcp-macos-aarch64
-          path: target/release/kovax-mcp
+          path: dist/
 
   create-release:
-    name: Create Release
-    needs: [build-linux, build-windows, build-macos]
+    name: Create GitHub Release
+    needs: [build-linux, build-windows, build-macos-x86, build-macos-arm]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -107,13 +165,16 @@ jobs:
         with:
           path: artifacts
 
+      - name: Flatten artifacts
+        run: |
+          mkdir -p release
+          find artifacts -type f -exec cp {} release/ \;
+          ls -la release/
+
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
-          files: |
-            artifacts/kovax-mcp-linux-x86_64/kovax-mcp
-            artifacts/kovax-mcp-windows-x86_64/kovax-mcp.exe
-            artifacts/kovax-mcp-macos-aarch64/kovax-mcp
+          files: release/*
           generate_release_notes: true
           draft: false
           prerelease: false
