@@ -155,10 +155,28 @@ async fn main() -> Result<()> {
                 ),
             );
 
-            // Health/readiness probes (no auth required)
+            // /health is process liveness. /ready fails when the browser handler has stopped.
+            let ready_server = server.clone();
             let health_router = axum::Router::new()
-                .route("/health", axum::routing::get(|| async { "ok" }))
-                .route("/ready", axum::routing::get(|| async { "ok" }));
+                .route(
+                    "/health",
+                    axum::routing::get(|| async { (axum::http::StatusCode::OK, "ok".to_string()) }),
+                )
+                .route(
+                    "/ready",
+                    axum::routing::get(move || {
+                        let ready_server = ready_server.clone();
+                        async move {
+                            match ready_server.health().await {
+                                Ok(()) => (axum::http::StatusCode::OK, "ok".to_string()),
+                                Err(err) => (
+                                    axum::http::StatusCode::SERVICE_UNAVAILABLE,
+                                    err.to_string(),
+                                ),
+                            }
+                        }
+                    }),
+                );
 
             let router = axum::Router::new()
                 .merge(health_router)

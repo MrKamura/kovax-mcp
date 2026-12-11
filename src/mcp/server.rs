@@ -305,6 +305,14 @@ impl KovaxServer {
         })
     }
 
+    /// Browser process is up. Used by `GET /ready`.
+    ///
+    /// This does not prove a page can load. It fails when the shared Chrome
+    /// handler has exited.
+    pub async fn health(&self) -> crate::error::Result<()> {
+        self.store.health().await
+    }
+
     /// Load custom extractors from definitions.
     pub fn load_custom_extractors(&self, defs: &[crate::extractor::ExtractorDef]) {
         // Note: ExtractorRegistry is not mutable after creation,

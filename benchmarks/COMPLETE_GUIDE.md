@@ -80,7 +80,7 @@ Testing on different page types:
 
 ### 3. Latency
 
-Operation speed:
+These timings are planning estimates from `benchmarks/latency_results.json`, not a measured run against Browser Use or Playwright. Do not cite the speedups below as benchmark results.
 
 | Operation | Avg Time |
 |-----------|----------|
@@ -99,11 +99,11 @@ Operation speed:
 | Form fill | 550ms | 1,050ms | **1.9x** |
 | Multi-page | 950ms | 1,250ms | **1.3x** |
 
-**Conclusion:** Kovax is **1.3-1.9x faster** than screenshot-based agents.
+**Conclusion:** The table above is an estimate of where time goes in an agent loop. It is not a measured speedup against another product.
 
 ### 4. Memory
 
-Memory consumption (1 session, 1 tab):
+These figures are estimates from `benchmarks/memory_results.json`, not measurements of Kovax against Puppeteer, Playwright, or Selenium.
 
 | Solution | Memory |
 |----------|-------:|
@@ -114,11 +114,11 @@ Memory consumption (1 session, 1 tab):
 | Playwright + Chromium | 150 MB |
 | Selenium + Chrome | 160 MB |
 
-**Conclusion:** Kovax uses **43-76% less memory** than alternatives.
+**Conclusion:** Do not quote a memory percentage from this table. A real comparison has not been measured.
 
 ### 5. Concurrent Sessions
 
-Scaling:
+The rows below are the same unverified estimates as the memory section. `max_sessions` in the default config is 16, not 100.
 
 | Scenario | Sessions | Tabs | Memory | Throughput |
 |----------|---------:|-----:|-------:|-----------:|
@@ -136,11 +136,11 @@ Scaling:
 | Puppeteer | 50 | 140 MB |
 | Selenium | 30 | 160 MB |
 
-**Conclusion:** Kovax supports **2x more sessions** with **3x less memory consumption**.
+**Conclusion:** Do not cite a session or memory multiple from this table.
 
 ### 6. Policy Overhead
 
-Impact of security policies:
+The microsecond figures below are estimates, not a profile of the running server.
 
 | Operation | Overhead | % of Operation |
 |-----------|---------:|---------------:|
@@ -157,7 +157,7 @@ Impact of security policies:
 - ✅ Audit logging
 - ✅ Cookie persistence
 
-**Conclusion:** Policy overhead is **< 0.5ms** (imperceptible), while offering 6 security features vs 0-1 for alternatives.
+**Conclusion:** Do not cite a microsecond overhead from this table. Five checks are on by default and five are off until configured. See `docs/COMPARISON.md`.
 
 ### 7. Real Websites
 
@@ -253,7 +253,7 @@ benchmarks/
 
 ### Policy overhead
 - Measured in microseconds
-- All policies off by default (opt-in for enterprise)
+- HTTPS-only, private-network blocking, `file://` blocking, the `evaluate_js` gate, and Chrome session isolation are on by default. Audit, rate limits, content blocking, host allowlists, and cookie persistence are off until configured.
 
 ## Key takeaways
 
@@ -263,19 +263,15 @@ benchmarks/
 - **3.6x** fewer tokens in markdown than in a11y tree
 
 ### 2. Performance
-- **1.3-1.9x** faster than screenshot-based agents
-- **43-76%** less memory than alternatives
-- **2x** more concurrent sessions
+Latency and memory tables in this guide are estimates. The reproducible number is token efficiency, from `token_benchmark.py`.
 
 ### 3. Security
-- **6 built-in policies** (vs 0-1 for alternatives)
-- **< 0.5ms overhead** per operation
-- **Policy-first design** (security by default)
+- 5 checks on by default: HTTPS-only, private-network blocking (including DNS and IPv6), `file://`, the `evaluate_js` gate, and a Chrome browser context per session.
+- 5 checks off until configured: host allowlists, audit, rate limits, content blocking, cookie persistence.
+- Redirects and clicks are still checked after the request. DNS rebinding is not prevented.
 
 ### 4. Scalability
-- Up to **100 concurrent sessions**
-- Up to **500 tabs**
-- **50 MB memory per session**
+Session caps come from `config/default.toml` (`max_sessions`, `max_tabs_per_session`). There is no measured ceiling of 100 sessions or 50 MB per session.
 
 ## Comparison with alternatives
 

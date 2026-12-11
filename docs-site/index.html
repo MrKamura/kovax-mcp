@@ -4,350 +4,406 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Kovax MCP — Agent-native browser runtime</title>
-  <meta name="description" content="Secure, fast browser automation for AI agents over MCP. Rust binary, policy-first, no cloud.">
+  <meta name="description" content="A local MCP browser runtime for AI agents. Cheap observations, a policy on every navigation, one Rust binary.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,640&family=Outfit:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #0d1117;
-      --surface: #161b22;
-      --border: #30363d;
-      --text: #e6edf3;
-      --text-muted: #8b949e;
-      --accent: #58a6ff;
-      --accent-hover: #79c0ff;
-      --green: #3fb950;
-      --code-bg: #1c2128;
+      --bg: #10110f;
+      --bg-raise: #181a16;
+      --line: #2c2f28;
+      --text: #f3f1ea;
+      --muted: #a39e92;
+      --accent: #e4b15a;
+      --accent-ink: #1a1408;
+      --good: #b7d39a;
+      --bad: #e39b8d;
+      --code: #0c0d0b;
     }
     * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
-      background: var(--bg);
+      font-family: Outfit, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(900px 420px at 80% -10%, rgba(228, 177, 90, 0.14), transparent 60%),
+        var(--bg);
       color: var(--text);
-      line-height: 1.6;
+      line-height: 1.55;
     }
     a { color: var(--accent); text-decoration: none; }
-    a:hover { color: var(--accent-hover); }
-    .container { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+    a:hover { text-decoration: underline; }
+    code, .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+    .wrap { width: min(1080px, calc(100% - 40px)); margin: 0 auto; }
 
-    /* Hero */
-    .hero {
-      padding: 80px 0 60px;
-      text-align: center;
-      border-bottom: 1px solid var(--border);
-    }
-    .hero h1 {
-      font-size: 3rem;
-      font-weight: 700;
-      margin-bottom: 16px;
-    }
-    .hero h1 span { color: var(--accent); }
-    .hero .tagline {
-      font-size: 1.25rem;
-      color: var(--text-muted);
-      max-width: 600px;
-      margin: 0 auto 32px;
-    }
-    .badges {
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 2;
       display: flex;
-      gap: 12px;
-      justify-content: center;
-      flex-wrap: wrap;
-      margin-bottom: 32px;
-    }
-    .badge {
-      display: inline-block;
-      padding: 4px 12px;
-      border-radius: 20px;
-      font-size: 0.85rem;
-      font-weight: 500;
-    }
-    .badge-rust { background: #dea584; color: #000; }
-    .badge-mcp { background: var(--accent); color: #000; }
-    .badge-license { background: var(--green); color: #000; }
-
-    .cta-buttons {
-      display: flex;
+      align-items: center;
+      justify-content: space-between;
       gap: 16px;
-      justify-content: center;
-      flex-wrap: wrap;
+      padding: 16px 0;
+      background: rgba(16, 17, 15, 0.86);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid transparent;
     }
+    .nav-wrap {
+      width: min(1080px, calc(100% - 40px));
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      color: var(--text);
+      font-family: Fraunces, Georgia, serif;
+      font-size: 1.15rem;
+      letter-spacing: -0.03em;
+      text-decoration: none;
+    }
+    .brand:hover { text-decoration: none; color: var(--accent); }
+    .nav-links { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+    .nav-links a { color: var(--muted); font-size: 0.92rem; }
+    .nav-links a:hover { color: var(--text); text-decoration: none; }
+
+    .hero { padding: 72px 0 36px; }
+    .eyebrow {
+      color: var(--accent);
+      font-size: 0.78rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+    h1 {
+      font-family: Fraunces, Georgia, serif;
+      font-size: clamp(2.6rem, 6vw, 4.6rem);
+      font-weight: 560;
+      letter-spacing: -0.04em;
+      line-height: 0.98;
+      max-width: 14ch;
+    }
+    .lede {
+      margin-top: 22px;
+      max-width: 42rem;
+      color: var(--muted);
+      font-size: 1.12rem;
+    }
+    .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 28px; }
     .btn {
       display: inline-block;
-      padding: 12px 24px;
-      border-radius: 8px;
+      padding: 11px 16px;
+      border-radius: 999px;
       font-weight: 600;
-      font-size: 1rem;
-      transition: all 0.2s;
+      text-decoration: none;
     }
-    .btn-primary {
-      background: var(--accent);
-      color: #000;
-    }
-    .btn-primary:hover { background: var(--accent-hover); color: #000; }
-    .btn-secondary {
-      background: var(--surface);
-      color: var(--text);
-      border: 1px solid var(--border);
-    }
-    .btn-secondary:hover { border-color: var(--accent); }
+    .btn:hover { text-decoration: none; }
+    .btn-primary { background: var(--accent); color: var(--accent-ink); }
+    .btn-primary:hover { filter: brightness(1.06); }
+    .btn-ghost { border: 1px solid var(--line); color: var(--text); }
+    .btn-ghost:hover { border-color: var(--accent); }
 
-    /* Features */
-    .features {
-      padding: 60px 0;
-    }
-    .features h2 {
-      text-align: center;
-      font-size: 2rem;
-      margin-bottom: 40px;
-    }
-    .feature-grid {
+    .facts {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 24px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      margin: 48px 0 10px;
+      background: var(--line);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
     }
-    .feature-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 24px;
+    .fact { background: var(--bg-raise); padding: 18px 18px 16px; }
+    .fact b { display: block; font-size: 0.98rem; margin-bottom: 4px; }
+    .fact span { color: var(--muted); font-size: 0.92rem; }
+
+    section { padding: 64px 0; }
+    h2 {
+      font-family: Fraunces, Georgia, serif;
+      font-size: clamp(1.8rem, 3vw, 2.4rem);
+      font-weight: 560;
+      letter-spacing: -0.03em;
+      margin-bottom: 12px;
     }
-    .feature-card h3 {
-      font-size: 1.1rem;
+    .sub { color: var(--muted); max-width: 42rem; margin-bottom: 28px; }
+
+    .loop {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    .step {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px;
+      background: rgba(24, 26, 22, 0.7);
+    }
+    .step em {
+      display: block;
+      font-style: normal;
+      color: var(--accent);
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.78rem;
       margin-bottom: 8px;
-      color: var(--accent);
-    }
-    .feature-card p {
-      color: var(--text-muted);
-      font-size: 0.95rem;
     }
 
-    /* Comparison */
-    .comparison-section {
-      padding: 60px 0;
-      border-top: 1px solid var(--border);
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px 20px 8px;
+      background: var(--bg-raise);
     }
-    .comparison-section h2 {
-      text-align: center;
-      font-size: 2rem;
-      margin-bottom: 32px;
-    }
-    .comparison-table {
-      max-width: 900px;
-      margin: 0 auto;
-      overflow-x: auto;
-    }
-    .comparison-table th:first-child,
-    .comparison-table td:first-child {
-      font-weight: 600;
-      color: var(--accent);
-    }
-    .comparison-table .check {
-      color: var(--green);
-      font-weight: 600;
-    }
-    .comparison-table .cross {
-      color: #f85149;
-    }
+    .panel h3 { font-size: 1rem; margin-bottom: 10px; }
+    .panel.on h3 { color: var(--good); }
+    .panel.off h3 { color: var(--accent); }
+    .panel li { margin: 0 0 12px 18px; color: var(--muted); }
+    .panel li strong { color: var(--text); font-weight: 600; }
 
-    /* Benchmark */
-    .benchmark-section {
-      padding: 60px 0;
-      border-top: 1px solid var(--border);
-    }
-    .benchmark-section h2 {
-      text-align: center;
-      font-size: 2rem;
-      margin-bottom: 16px;
-    }
-    .benchmark-section .subtitle {
-      text-align: center;
-      color: var(--text-muted);
-      margin-bottom: 32px;
-    }
-    .benchmark-table {
-      max-width: 700px;
-      margin: 0 auto;
-    }
-    .benchmark-table th:not(:first-child),
-    .benchmark-table td:not(:first-child) {
-      text-align: right;
-    }
-    .benchmark-table .highlight {
-      color: var(--green);
-      font-weight: 600;
-    }
-    .benchmark-note {
-      text-align: center;
-      color: var(--text-muted);
-      font-size: 0.85rem;
+    .limits {
       margin-top: 16px;
+      border-left: 3px solid var(--accent);
+      padding: 4px 0 4px 16px;
+      color: var(--muted);
     }
+    .limits li { margin-left: 18px; margin-bottom: 8px; }
 
-    /* Code */
-    .code-section {
-      padding: 60px 0;
-      border-top: 1px solid var(--border);
-    }
-    .code-section h2 {
-      text-align: center;
-      font-size: 2rem;
-      margin-bottom: 32px;
-    }
-    pre {
-      background: var(--code-bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 20px;
-      overflow-x: auto;
-      font-size: 0.9rem;
-      line-height: 1.5;
-    }
-    code { font-family: 'SF Mono', 'Fira Code', monospace; }
-    .comment { color: #8b949e; }
-    .keyword { color: #ff7b72; }
-    .string { color: #a5d6ff; }
-    .function { color: #d2a8ff; }
-
-    /* Tools table */
-    .tools-section {
-      padding: 60px 0;
-      border-top: 1px solid var(--border);
-    }
-    .tools-section h2 {
-      text-align: center;
-      font-size: 2rem;
-      margin-bottom: 32px;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-    }
+    table { width: 100%; border-collapse: collapse; }
     th, td {
-      padding: 12px 16px;
       text-align: left;
-      border-bottom: 1px solid var(--border);
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
     }
     th {
-      color: var(--text-muted);
-      font-weight: 600;
-      font-size: 0.85rem;
+      color: var(--muted);
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
+      font-weight: 500;
     }
-    td:first-child {
-      font-family: 'SF Mono', 'Fira Code', monospace;
-      color: var(--accent);
-      white-space: nowrap;
-    }
+    td.tool { font-family: "IBM Plex Mono", monospace; color: var(--accent); white-space: nowrap; }
+    .check { color: var(--good); }
+    .cross { color: var(--bad); }
+    .benchmark-table th:not(:first-child),
+    .benchmark-table td:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+    .highlight { color: var(--accent); font-weight: 600; }
+    .benchmark-note { color: var(--muted); font-size: 0.88rem; margin-top: 12px; }
 
-    /* Architecture */
-    .arch-section {
-      padding: 60px 0;
-      border-top: 1px solid var(--border);
-    }
-    .arch-section h2 {
-      text-align: center;
-      font-size: 2rem;
-      margin-bottom: 32px;
-    }
-    .arch-diagram {
-      background: var(--code-bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 24px;
-      text-align: center;
-      font-family: 'SF Mono', 'Fira Code', monospace;
-      font-size: 0.85rem;
-      line-height: 1.8;
-      white-space: pre;
+    .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    pre {
+      background: var(--code);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px 18px;
       overflow-x: auto;
+      font-size: 0.84rem;
+      line-height: 1.55;
     }
+    .card-label { color: var(--muted); font-size: 0.86rem; margin-bottom: 8px; }
+    .comment { color: #8d887c; }
+    .string { color: #f0d7a4; }
 
-    /* Footer */
     footer {
-      padding: 40px 0;
-      border-top: 1px solid var(--border);
-      text-align: center;
-      color: var(--text-muted);
-      font-size: 0.9rem;
+      border-top: 1px solid var(--line);
+      padding: 28px 0 40px;
+      color: var(--muted);
+      font-size: 0.92rem;
     }
-    footer a { margin: 0 12px; }
+    .foot {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      align-items: end;
+    }
+    .foot nav { display: flex; gap: 14px; flex-wrap: wrap; }
+    .authors { margin-top: 10px; }
 
-    /* Responsive */
-    @media (max-width: 640px) {
-      .hero h1 { font-size: 2rem; }
-      .hero .tagline { font-size: 1rem; }
-      .feature-grid { grid-template-columns: 1fr; }
+    @media (max-width: 800px) {
+      .facts, .loop, .split, .cards { grid-template-columns: 1fr; }
+      .hero { padding-top: 40px; }
     }
   </style>
 </head>
-<body></body>
-  <section class="hero">
-    <div class="container">
-      <h1><span>Kovax</span> MCP</h1>
-      <p class="tagline">
-        Agent-native browser runtime for AI agents. Secure, fast, policy-first.
-        One Rust binary. No cloud. No dependencies.
-      </p>
-      <div class="badges">
-        <span class="badge badge-rust">Rust</span>
-        <span class="badge badge-mcp">MCP Native</span>
-        <span class="badge badge-license">MIT License</span>
-      </div>
-      <div class="cta-buttons">
-        <a href="https://github.com/MrKamura/kovax-mcp" class="btn btn-primary">GitHub</a>
-        <a href="https://github.com/MrKamura/kovax-mcp/releases" class="btn btn-secondary">Download</a>
-        <a href="#quickstart" class="btn btn-secondary">Quick Start</a>
-      </div>
+<body>
+  <header class="nav">
+    <div class="nav-wrap">
+      <a class="brand" href="#top">Kovax MCP</a>
+      <nav class="nav-links">
+        <a href="#loop">Loop</a>
+        <a href="#security">Security</a>
+        <a href="#tools">Tools</a>
+        <a href="#start">Start</a>
+        <a href="https://github.com/MrKamura/kovax-mcp">GitHub</a>
+      </nav>
     </div>
-  </section>
+  </header>
 
-  <section class="features">
-    <div class="container">
-      <h2>Why Kovax?</h2>
-      <div class="feature-grid">
-        <div class="feature-card">
-          <h3>🔒 Policy-First</h3>
-          <p>Private networks blocked. file:// disabled. JS eval off by default. Host allowlists. Every URL checked before navigation.</p>
+  <main id="top">
+    <section class="hero">
+      <div class="wrap">
+        <p class="eyebrow">Browser runtime for agents</p>
+        <h1>A browser the agent can afford to look at.</h1>
+        <p class="lede">
+          Kovax is a local MCP server. It gives an agent an accessibility tree and stable element refs,
+          and it refuses private networks, <span class="mono">file://</span>, and page JavaScript unless you turn those on.
+          Not a human browser, and not a cloud scrape API.
+        </p>
+        <div class="actions">
+          <a class="btn btn-primary" href="https://github.com/MrKamura/kovax-mcp/releases">Download</a>
+          <a class="btn btn-ghost" href="#start">Run it locally</a>
+          <a class="btn btn-ghost" href="https://github.com/MrKamura/kovax-mcp/blob/master/docs/COMPARISON.md">Read the comparison</a>
         </div>
-        <div class="feature-card">
-          <h3>⚡ Token-Efficient</h3>
-          <p>Accessibility trees and markdown instead of screenshots. Stable element refs for reliable click/fill. 10x fewer tokens.</p>
-        </div>
-        <div class="feature-card">
-          <h3>🦀 One Binary</h3>
-          <p>Rust binary with zero runtime dependencies. Copy, paste, done. Works on Linux, Windows, macOS.</p>
-        </div>
-        <div class="feature-card">
-          <h3>🔌 MCP Native</h3>
-          <p>Built for Model Context Protocol from day one. Works with Zed, Cursor, Claude Desktop, and any MCP host.</p>
-        </div>
-        <div class="feature-card">
-          <h3>🍪 Cookie Persistence</h3>
-          <p>Login once, reuse sessions across restarts. Cookies saved per session label. No re-authentication loops.</p>
-        </div>
-        <div class="feature-card">
-          <h3>🏢 Enterprise Ready</h3>
-          <p>Audit logging, rate limiting, content blocking, proxy support. On-premise deployment. Full control.</p>
-        </div>
-        <div class="feature-card">
-          <h3>🐼 Lightpanda Support</h3>
-          <p>Connect to Lightpanda — 16x lighter than Chrome. 10MB RAM, 9x faster. Perfect for scale.</p>
-        </div>
-        <div class="feature-card">
-          <h3>🦊 Firefox Backend</h3>
-          <p>Drive real Firefox via WebDriver BiDi. Headless mode, proxy support, full cookie persistence.</p>
+        <div class="facts">
+          <div class="fact">
+            <b>stdio or HTTP</b>
+            <span>Cursor, Zed, and Claude Desktop spawn the binary. HTTP stays on localhost unless you set a bearer token.</span>
+          </div>
+          <div class="fact">
+            <b>One Chrome, many sessions</b>
+            <span>Each session gets its own browser context. Tabs and cookies from one session are not visible to another.</span>
+          </div>
+          <div class="fact">
+            <b>Observations, not pixels</b>
+            <span>The measured saving is tokens per page, from the a11y tree and markdown. See the table below.</span>
+          </div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <section class="comparison-section" id="comparison">
-    <div class="container">
-      <h2>📊 Comparison</h2>
-      <div class="comparison-table">
+    <section id="loop">
+      <div class="wrap">
+        <h2>The loop the agent actually runs</h2>
+        <p class="sub">Kovax does not plan. The model stays in the host. Kovax only navigates, observes, and acts on refs.</p>
+        <div class="loop">
+          <article class="step">
+            <em>01 · goto</em>
+            DNS is resolved first. Private, loopback, and link-local answers are rejected, including IPv6.
+          </article>
+          <article class="step">
+            <em>02 · snapshot</em>
+            An accessibility tree with stable <span class="mono">ref</span> ids, or a shorter markdown extract of the same page.
+          </article>
+          <article class="step">
+            <em>03 · click / fill</em>
+            Actions target a ref from the last snapshot, not a brittle CSS selector.
+          </article>
+          <article class="step">
+            <em>04 · markdown</em>
+            The compact read, when the tree is more than the agent needs.
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="security">
+      <div class="wrap">
+        <h2>What the policy does on a fresh install</h2>
+        <p class="sub">Five checks are on before you edit a config file. Five more are in the binary and stay off until you enable them.</p>
+        <div class="split">
+          <div class="panel on">
+            <h3>On by default</h3>
+            <ul>
+              <li><strong>HTTPS only.</strong> Plain HTTP is denied.</li>
+              <li><strong>Private networks.</strong> Loopback, link-local, IPv6 ULA, and IPv4-mapped addresses are blocked. DNS failure is a denial.</li>
+              <li><strong>file://</strong> is blocked.</li>
+              <li><strong>evaluate_js</strong> is off. A custom extractor cannot skip that gate by reusing a built-in name.</li>
+              <li><strong>Session isolation on Chrome.</strong> One browser context per session, and a session cannot focus another session's tab.</li>
+            </ul>
+          </div>
+          <div class="panel off">
+            <h3>Off until configured</h3>
+            <ul>
+              <li><strong>Host allowlists.</strong></li>
+              <li><strong>Audit log</strong> as JSON lines.</li>
+              <li><strong>Rate limits</strong> per session.</li>
+              <li><strong>Content blocking</strong> for ad and tracker domains.</li>
+              <li><strong>Cookie files</strong> so a labeled session can log in again after a restart.</li>
+            </ul>
+          </div>
+        </div>
+        <ul class="limits">
+          <li>A redirect or a click can still reach a private host before the check runs. Blocking the request first needs CDP <span class="mono">Fetch.enable</span>, which is not shipped.</li>
+          <li>Chrome resolves the name again when it connects, so DNS rebinding is not prevented.</li>
+          <li>Content blocking looks at the <span class="mono">goto</span> URL, not at images and scripts on the page.</li>
+          <li><span class="mono">KOVAX_BACKEND=firefox</span> refuses to start. Firefox cannot isolate sessions, and Kovax will not share one cookie jar instead.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="tools">
+      <div class="wrap">
+        <h2>Tools</h2>
+        <p class="sub">The host sees a normal MCP tool list. There is no separate SDK required for Cursor, Zed, or Claude Desktop.</p>
+        <table>
+          <thead>
+            <tr><th>Tool</th><th>What the agent gets</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="tool">session_new</td><td>A new browser context. An optional label reloads saved cookies when that option is on.</td></tr>
+            <tr><td class="tool">session_list</td><td>Open sessions and which tab is active.</td></tr>
+            <tr><td class="tool">session_close</td><td>Drops the context. Cookies for a labeled session are written if persistence is on.</td></tr>
+            <tr><td class="tool">goto</td><td>Navigates the active tab after the policy check.</td></tr>
+            <tr><td class="tool">snapshot</td><td>Accessibility tree with refs.</td></tr>
+            <tr><td class="tool">markdown</td><td>Shorter text of the current page.</td></tr>
+            <tr><td class="tool">click</td><td>Clicks a ref from the snapshot.</td></tr>
+            <tr><td class="tool">fill</td><td>Types into a ref.</td></tr>
+            <tr><td class="tool">screenshot</td><td>PNG of the current page, when the agent really needs pixels.</td></tr>
+            <tr><td class="tool">tabs</td><td>Tabs that belong to this session only.</td></tr>
+            <tr><td class="tool">tab_focus</td><td>Switches the active tab. Another session's id is rejected.</td></tr>
+            <tr><td class="tool">extract</td><td>Runs a built-in extractor, or a custom one if <span class="mono">evaluate_js</span> is enabled.</td></tr>
+            <tr><td class="tool">extract_list</td><td>Names the extractors the server will run.</td></tr>
+            <tr><td class="tool">status</td><td>Backend and the policy that is actually in effect.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="start">
+      <div class="wrap">
+        <h2>Start</h2>
+        <p class="sub">Chrome or Chromium has to be installed for the default backend. The binary itself has no Python or Node runtime.</p>
+        <div class="cards">
+          <div>
+            <p class="card-label">Local host, stdio</p>
+            <pre><code>{
+  <span class="string">"mcpServers"</span>: {
+    <span class="string">"kovax"</span>: {
+      <span class="string">"command"</span>: <span class="string">"path/to/kovax-mcp"</span>
+    }
+  }
+}</code></pre>
+          </div>
+          <div>
+            <p class="card-label">HTTP. A public bind needs a token.</p>
+            <pre><code><span class="comment"># localhost, no token</span>
+KOVAX_TRANSPORT=http kovax-mcp
+
+<span class="comment"># 0.0.0.0 refuses to start without this</span>
+KOVAX_BIND=0.0.0.0 \
+KOVAX_HTTP_TOKEN=your-token \
+KOVAX_TRANSPORT=http kovax-mcp</code></pre>
+          </div>
+        </div>
+        <p class="sub" style="margin-top: 18px;">
+          <span class="mono">GET /health</span> means the process is up.
+          <span class="mono">GET /ready</span> returns 503 after the shared browser handler has stopped.
+          Lightpanda is optional: point <span class="mono">KOVAX_CDP_URL</span> at an already running CDP endpoint.
+        </p>
+      </div>
+    </section>
+
+    <section id="compare">
+      <div class="wrap">
+        <h2>Where it sits</h2>
+        <p class="sub">Memory and speed multiples against other products are not claimed here. Those older figures were estimates.</p>
         <table>
           <thead>
             <tr>
-              <th>Feature</th>
+              <th></th>
               <th>Kovax</th>
               <th>Browser Use</th>
               <th>Firecrawl</th>
@@ -356,61 +412,43 @@
           </thead>
           <tbody>
             <tr>
-              <td>Token efficiency</td>
-              <td class="check">5-12x fewer</td>
-              <td>Screenshots</td>
+              <td>Shape</td>
+              <td>Local MCP binary</td>
+              <td>Python library</td>
               <td>Cloud API</td>
+              <td>MCP server</td>
+            </tr>
+            <tr>
+              <td>Observations</td>
+              <td class="check">A11y tree and markdown</td>
+              <td>Screenshots</td>
+              <td>Cloud extract</td>
               <td>Screenshots</td>
             </tr>
             <tr>
-              <td>Memory usage</td>
-              <td class="check">43-76% less</td>
-              <td>High</td>
-              <td>N/A</td>
-              <td>High</td>
+              <td>Policy on navigation</td>
+              <td class="check">On by default</td>
+              <td class="cross">No</td>
+              <td>Basic filters</td>
+              <td class="cross">No</td>
             </tr>
             <tr>
-              <td>Security policies</td>
-              <td class="check">6 default + 6 opt-in</td>
-              <td class="cross">None</td>
-              <td>Basic</td>
-              <td class="cross">None</td>
-            </tr>
-            <tr>
-              <td>Binary size</td>
-              <td class="check">15 MB</td>
-              <td>Python deps</td>
-              <td>Cloud</td>
-              <td>Node.js deps</td>
-            </tr>
-            <tr>
-              <td>MCP native</td>
-              <td class="check">✅</td>
-              <td class="cross">❌</td>
-              <td class="cross">❌</td>
-              <td class="check">✅</td>
-            </tr>
-            <tr>
-              <td>Self-hosted</td>
-              <td class="check">✅</td>
-              <td class="check">✅</td>
-              <td class="cross">❌</td>
-              <td class="check">✅</td>
+              <td>Runs on your machine</td>
+              <td class="check">Yes</td>
+              <td class="check">Yes</td>
+              <td class="cross">No</td>
+              <td class="check">Yes</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p style="text-align: center; margin-top: 24px; color: var(--text-muted);">
-        <a href="https://github.com/MrKamura/kovax-mcp/blob/master/docs/COMPARISON.md">Detailed comparison →</a>
-      </p>
-    </div>
-  </section>
+    </section>
 
-  <section class="benchmark-section" id="benchmark">
-    <div class="container">
-      <h2>⚡ Token Efficiency</h2>
-      <p class="subtitle">Kovax observations are 5–12x cheaper than screenshots or raw HTML</p>
-      <!-- BENCHMARK_RESULTS_START -->
+    <section id="tokens">
+      <div class="wrap">
+        <h2>How big an observation is</h2>
+        <p class="sub">Same page, different formats. This is the token benchmark, not a latency comparison with another agent framework.</p>
+        <!-- BENCHMARK_RESULTS_START -->
       <div class="benchmark-table">
         <table>
           <thead>
@@ -425,84 +463,23 @@
         </table>
       </div>
       <p class="benchmark-note">Auto-updated by CI · <a href="https://github.com/MrKamura/kovax-mcp/blob/master/benchmarks/README.md">Methodology</a></p>
-      <!-- BENCHMARK_RESULTS_END -->
-    </div>
-  </section>
+        <!-- BENCHMARK_RESULTS_END -->
+      </div>
+    </section>
+  </main>
 
-  <section class="code-section" id="quickstart">
-    <div class="container">
-      <h2>Quick Start</h2>
-      <pre><code><span class="comment"># Download the binary for your platform</span>
-<span class="comment"># Then configure your MCP host (e.g. Zed):</span>
-
-{
-  <span class="string">"context_servers"</span>: {
-    <span class="string">"kovax"</span>: {
-      <span class="string">"command"</span>: <span class="string">"path/to/kovax-mcp"</span>,
-      <span class="string">"env"</span>: { <span class="string">"RUST_LOG"</span>: <span class="string">"info"</span> }
-    }
-  }
-}
-
-<span class="comment"># Or run directly:</span>
-kovax-mcp                              <span class="comment"># stdio, CDP backend, headless</span>
-KOVAX_HEADLESS=false kovax-mcp         <span class="comment"># show browser window</span>
-KOVAX_TRANSPORT=http kovax-mcp         <span class="comment"># HTTP transport on :3000</span>
-
-<span class="comment"># With Firefox (WebDriver BiDi):</span>
-KOVAX_BACKEND=firefox kovax-mcp        <span class="comment"># use Firefox instead of Chrome</span>
-
-<span class="comment"># With Lightpanda (16x lighter than Chrome):</span>
-lightpanda serve --port 9222           <span class="comment"># start Lightpanda</span>
-KOVAX_CDP_URL=http://127.0.0.1:9222 kovax-mcp  <span class="comment"># connect to it</span></code></pre>
-    </div>
-  </section>
-
-  <section class="tools-section">
-    <div class="container">
-      <h2>MCP Tools</h2>
-      <table></table>
-        <thead></thead>
-          <tr><th></th>Tool</th><th>Description</th></tr>
-        </thead>
-        <tbody></tbody>
-          <tr><td></td>session_new</td><td>Create an isolated browsing session</td></tr>
-          <tr><td></td>session_list</td><td>List active sessions</td></tr>
-          <tr><td></td>session_close</td><td></td>Close a session and save cookies</td></tr>
-          <tr><td></td>goto</td><td>Navigate to URL (policy-checked, rate-limited, audited)</td></tr>
-          <tr><td></td>snapshot</td><td></td>Accessibility tree with stable element refs</td></tr>
-          <tr><td></td>markdown</td><td></td>Token-cheap page content extract</td></tr>
-          <tr><td></td>click</td><td></td>Click element by ref</td></tr>
-          <tr><td></td>fill</td><td></td>Fill textbox by ref</td></tr>
-          <tr><td>screenshot</td><td>Capture PNG screenshot</td></tr>
-          <tr><td></td>tabs / tab_focus</td><td></td>Tab management</td></tr>
-          <tr><td></td>status</td><td></td>Backend + policy summary</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <section class="arch-section">
-    <div class="container">
-      <h2></h2>Architecture</h2>
-      <div class="arch-diagram">Agent ──MCP──► kovax-mcp ──► PolicyGuard ──► BrowserBackend
-                 │                              │
-            RateLimiter                   Stub → CDP → Firefox → Servo
-            AuditLog
-            ContentBlocker
-            CookieStore</div>
-    </div>
-  </section>
-
-  <footer></footer>
-    <div class="container">
-      <p></p>
+  <footer>
+    <div class="wrap foot">
+      <div>
+        <p>Kovax MCP is MIT licensed.</p>
+        <p class="authors">Author <a href="https://github.com/MrKamura/kovax-mcp/commits?author=MrKamura">MrKamura</a></p>
+      </div>
+      <nav>
         <a href="https://github.com/MrKamura/kovax-mcp">GitHub</a>
         <a href="https://github.com/MrKamura/kovax-mcp/releases">Releases</a>
-        <a href="https://github.com/MrKamura/kovax-mcp/blob/master/README.md">Docs</a>
-        <a href="https://modelcontextprotocol.io">MCP Spec</a>
-      </p>
-      <p style="margin-top: 12px;">MIT License · Built with Rust</p>
+        <a href="https://github.com/MrKamura/kovax-mcp/blob/master/README.md">README</a>
+        <a href="https://modelcontextprotocol.io">MCP</a>
+      </nav>
     </div>
   </footer>
 </body>

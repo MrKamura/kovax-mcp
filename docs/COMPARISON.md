@@ -40,7 +40,7 @@ Reproduce: `python benchmarks/token_benchmark.py`
 
 Kovax runs as a single Rust binary (15 MB) with one shared Chrome process. Each session gets an isolated browser context (CDP) rather than a separate process, so memory scales with the number of open tabs, not sessions.
 
-For comparison: Playwright and Puppeteer each launch a separate Chromium process per browser instance. Kovax + Lightpanda connects to a browser that is ~16x lighter than Chrome.
+Playwright and Puppeteer launch a Chromium process per browser instance. Kovax keeps one Chrome process and opens a browser context per session. Lightpanda is an optional external CDP endpoint, not part of the Kovax binary.
 
 Specific memory figures require measured benchmarks against each competitor and are not cited here.
 
@@ -72,6 +72,7 @@ Specific memory figures require measured benchmarks against each competitor and 
 - Firefox backend is unavailable: WebDriver BiDi does not support browser contexts, so sessions cannot be isolated. `KOVAX_BACKEND=firefox` refuses to start.
 - DNS rebinding is not prevented: Chrome resolves the hostname on every navigation (including the first `goto`), not only after a redirect. An attacker controlling DNS can return a different address on each lookup.
 - Pre-request redirect interception (CDP `Fetch.enable`) is planned but not yet implemented. Redirects are currently checked post-hoc.
+- Content blocking applies to the `goto` URL only, not to images, scripts, or other subresources.
 
 ### 4. Performance
 

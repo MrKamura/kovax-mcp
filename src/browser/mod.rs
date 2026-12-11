@@ -128,6 +128,14 @@ pub trait BrowserBackend: Send + Sync {
         Ok(())
     }
 
+    /// Whether this backend can serve traffic.
+    ///
+    /// `/health` only means the process is up. `/ready` calls this.
+    /// Stub has nothing to lose. CDP fails when the browser handler has stopped.
+    async fn health(&self) -> Result<()> {
+        Ok(())
+    }
+
     /// Get all cookies for the current page.
     async fn get_cookies(&self, tab_id: &str) -> Result<Vec<PersistedCookie>>;
 

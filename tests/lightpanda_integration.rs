@@ -1,7 +1,7 @@
 //! Integration tests for the Lightpanda backend — exercises the full BrowserBackend trait
 //! via CDP protocol connected to a running Lightpanda instance.
 //!
-//! Lightpanda is a headless browser built in Zig — 16x lighter than Chrome.
+//! Lightpanda is a separate headless browser. These tests connect to it over CDP.
 //! These tests require a running Lightpanda CDP server.
 //!
 //! Setup:

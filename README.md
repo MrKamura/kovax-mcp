@@ -16,10 +16,10 @@ Not a human Chrome replacement. Kovax gives agents **cheap observations** (a11y 
 | Stub browser backend | ✅ (dev / tests) |
 | CDP (Chrome / Chromium) | ✅ |
 | Firefox (WebDriver BiDi) | ⏳ unavailable (no browser context isolation) |
-| Cookie persistence | ✅ |
-| Audit log | ✅ |
-| Rate limiting | ✅ |
-| Content blocking | ✅ |
+| Cookie persistence | ✅ shipped, off until configured |
+| Audit log | ✅ shipped, off until configured |
+| Rate limiting | ✅ shipped, off until configured |
+| Content blocking | ✅ shipped, off until configured |
 | Python SDK | ✅ |
 | Docker deployment | ✅ |
 | Servo embed | ⏳ later |
@@ -52,7 +52,9 @@ cargo build --release
 
 ```bash
 docker build -t kovax-mcp .
-docker run -p 3000:3000 kovax-mcp
+# The image binds 0.0.0.0 and refuses to start without a token.
+token=$(openssl rand -hex 32)
+docker run -p 3000:3000 -e KOVAX_HTTP_TOKEN=$token kovax-mcp
 ```
 
 ## Backend selection
@@ -119,62 +121,68 @@ See `examples/zed-settings.json` for a complete example.
 For remote access or multi-client setups:
 
 ```bash
+# Loopback, no token required
 KOVAX_TRANSPORT=http KOVAX_PORT=3000 kovax-mcp
+
+# Any other bind address refuses to start unless a bearer token is set
+KOVAX_TRANSPORT=http KOVAX_BIND=0.0.0.0 KOVAX_HTTP_TOKEN=$(openssl rand -hex 32) kovax-mcp
 ```
 
 MCP endpoint: `http://localhost:3000/mcp`
+
+`GET /health` means the process is up. `GET /ready` returns 200 only while the shared browser handler is still running, and 503 after it stops. Neither route requires a token.
 
 ## Tools
 
 | Tool | What it does |
 |------|----------------|
-| `session_new` / `session_list` / `session_close` | Isolated browsing sessions |
-| `goto` | Navigate (policy-checked, rate-limited, audited) |
+| `session_new` / `session_list` / `session_close` | A browser context per session. A label reloads saved cookies when persistence is on. |
+| `goto` | Navigate the active tab after the policy check |
 | `snapshot` | Accessibility tree with `ref`s |
-| `markdown` | Token-cheap page extract |
-| `click` / `fill` | Act by `ref` (rate-limited, audited) |
-| `screenshot` | Capture PNG of current page |
-| `tabs` / `tab_focus` | Tab management |
-| `extract` | Run custom extractor on current page |
-| `extract_list` | List available extractors |
-| `status` | Backend + policy summary |
+| `markdown` | Shorter text of the current page |
+| `click` / `fill` | Act on a `ref` from the last snapshot |
+| `screenshot` | PNG of the current page |
+| `tabs` / `tab_focus` | Tabs in this session only. Another session's id is rejected. |
+| `extract` | A built-in extractor, or a custom one if `evaluate_js` is enabled |
+| `extract_list` | Names the extractors the server will run |
+| `status` | Backend and the policy that is actually in effect |
 
 Typical agent loop: `goto` → `snapshot` → `click`/`fill` → `markdown`.
 
 ## Comparison
 
-| Feature | **Kovax** | Browser Use | Firecrawl | Playwright MCP |
-|---------|-----------|-------------|-----------|----------------|
-| Token efficiency | **5-12x fewer** | Screenshots | Cloud API | Screenshots |
-| Memory usage | **43-76% less** | High | N/A | High |
-| Security policies | **6 default + 6 opt-in** | None | Basic | None |
-| Binary size | **15 MB** | Python deps | Cloud | Node.js deps |
-| MCP native | ✅ | ❌ | ❌ | ✅ |
-| Self-hosted | ✅ | ✅ | ❌ | ✅ |
+Memory and speed multiples against other products are not claimed here. Those older figures were estimates.
+
+| | **Kovax** | Browser Use | Firecrawl | Playwright MCP |
+|---|---------|-------------|-----------|----------------|
+| Shape | Local MCP binary | Python library | Cloud API | MCP server |
+| Observations | A11y tree and markdown | Screenshots | Cloud extract | Screenshots |
+| Policy on navigation | On by default | No | Basic filters | No |
+| Runs on your machine | Yes | Yes | No | Yes |
 
 **Kovax advantages:**
-- 5-12x fewer tokens (a11y tree vs screenshots)
-- 43-76% less memory (Rust + Lightpanda)
-- 1.3-1.9x faster than screenshot-based agents
-- Zero dependencies (single binary)
+- Observations are an accessibility tree or markdown. Token counts versus raw HTML and a screenshot workflow are in the table below. Reproduce with `python benchmarks/token_benchmark.py`.
+- One shared Chrome process, with a browser context per session.
+- The binary has no Python or Node runtime. Chrome or Chromium must be installed for the CDP backend.
 
 **Security model:**
 - Navigation is rejected when the host is private, loopback, or link-local, or when DNS fails or returns such an address.
 - Chrome sessions each get a browser context and cannot touch another session's tabs.
 - Custom extractors run only if `evaluate_js` is enabled.
 - Redirects and script-driven navigations are checked after the request; blocking them before it is planned via CDP Fetch interception.
-- Audit, rate limits, content blocking, and cookie persistence are in the binary and off until configured.
+- Host allowlists, audit, rate limits, content blocking, and cookie persistence are in the binary and off until configured.
 
 **Known limitations:**
-- Firefox sessions are not isolated (no browser context support); `session_new` on Firefox fails rather than running without isolation.
-- DNS rebinding is not prevented: Chrome resolves the name again after a redirect is allowed.
-- Pre-request redirect interception (CDP `Fetch.enable`) is planned but not yet implemented.
+- `KOVAX_BACKEND=firefox` refuses to start. WebDriver BiDi has no browser-context isolation, so Kovax does not open a shared cookie jar instead.
+- DNS rebinding is not prevented. Chrome resolves the hostname again on every navigation, including the first `goto`.
+- Pre-request interception (`Fetch.enable`) is not implemented. A redirect or a click can reach a private host before the policy check runs.
+- Content blocking applies to the `goto` URL only, not to subresources.
 
 See [`docs/COMPARISON.md`](docs/COMPARISON.md) for detailed comparison.
 
-## Token Efficiency
+## How big an observation is
 
-Kovax observations are **5–12x cheaper** than screenshots or raw HTML:
+Same page, different formats. This is the token benchmark, not a latency comparison with another agent framework.
 
 <!-- BENCHMARK_RESULTS_START -->
 *Auto-updated by CI*
@@ -255,7 +263,7 @@ dir = "./cookies"   # saves login sessions per label
 
 ## Lightpanda (lightweight browser)
 
-[Lightpanda](https://lightpanda.io) is a headless browser built from scratch in Zig — 16x lighter and 9x faster than Chrome. Kovax can connect to a running Lightpanda instance instead of launching Chrome:
+[Lightpanda](https://lightpanda.io) is a separate headless browser. Kovax can connect to a running Lightpanda instance instead of launching Chrome:
 
 ```bash
 # Start Lightpanda CDP server
@@ -319,12 +327,17 @@ Environment variables override config file values.
 
 ## Policy defaults
 
+On before you edit a config file:
+
 - HTTPS only (`allow_http = false`)
-- Private / loopback hosts blocked
+- Private, loopback, and link-local hosts blocked, including after DNS. A failed lookup is a denial.
 - `file://` blocked
-- `evaluate_js` not exposed
+- `evaluate_js` off. A custom extractor cannot skip that gate by reusing a built-in name.
+- One Chrome browser context per session
 - Navigation timeout: 30s
 - Session / tab caps (`config/default.toml`)
+
+Host allowlists, audit, rate limits, content blocking, and cookie persistence stay off until configured.
 
 ## Architecture
 
@@ -342,3 +355,5 @@ Agent ──MCP──► kovax-mcp ──► PolicyGuard ──► BrowserBacken
 ## License
 
 MIT
+
+Author [MrKamura](https://github.com/MrKamura/kovax-mcp/commits?author=MrKamura)

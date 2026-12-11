@@ -57,6 +57,14 @@ impl SessionStore {
         &self.policy
     }
 
+    /// Probe the shared browser without creating a session.
+    ///
+    /// The factory for CDP returns the already-running process. Stub returns
+    /// a fresh in-memory backend, whose health check is a no-op.
+    pub async fn health(&self) -> Result<()> {
+        (self.backend_factory)().health().await
+    }
+
     pub async fn create(&self, label: Option<String>) -> Result<SessionInfo> {
         let max = self.policy.config().max_sessions;
         let mut sessions = self.sessions.lock().await;

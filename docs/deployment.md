@@ -58,7 +58,7 @@ KOVAX_TRANSPORT=http KOVAX_BIND=0.0.0.0 KOVAX_HTTP_TOKEN=$(openssl rand -hex 32)
 ```
 
 MCP endpoint: `http://localhost:3000/mcp` (requires `Authorization: Bearer <token>` when bound to non-loopback)
-Health probes: `GET /health` and `GET /ready` (no auth required)
+`GET /health` means the process is up. `GET /ready` returns 503 when the shared browser handler has stopped. Neither route requires a token.
 
 **Security:** Kovax refuses to start on a non-loopback address without `KOVAX_HTTP_TOKEN`. This prevents accidentally exposing an unauthenticated MCP endpoint.
 

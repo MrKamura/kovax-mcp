@@ -791,6 +791,23 @@ impl BrowserBackend for CdpBackend {
 
         Ok(())
     }
+
+    async fn health(&self) -> Result<()> {
+        if self
+            .handler_task
+            .as_ref()
+            .is_some_and(|task| task.is_finished())
+        {
+            return Err(KovaxError::Backend(
+                "browser handler has stopped".into(),
+            ));
+        }
+        let browser = self.browser.lock().await;
+        if browser.is_none() {
+            return Err(KovaxError::Backend("browser is not running".into()));
+        }
+        Ok(())
+    }
 }
 
 impl Drop for CdpBackend {
