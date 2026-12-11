@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.3.0] - 2026-12-12
 
 ### Added
 
@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **macOS release builds** in CI
 - Config sections: `[audit]`, `[rate_limit]`, `[content_block]`, `[cookies]` in `config/default.toml`
 - Env vars: `KOVAX_AUDIT_LOG`, `KOVAX_COOKIES_DIR`
+- **Enterprise-ready**: all Phase 2 features wired into MCP tools — rate limiting, audit logging, and content blocking are active on every `goto`, `snapshot`, `click`, `fill` call
 
 ## [0.2.0] - 2026-12-11
 

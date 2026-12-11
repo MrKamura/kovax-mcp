@@ -13,32 +13,41 @@ Not a human Chrome replacement. Kovax gives agents **cheap observations** (a11y 
 | Sessions / tabs / policy | ✅ |
 | Stub browser backend | ✅ (dev / tests) |
 | CDP (Chrome / Chromium) | ✅ |
+| Cookie persistence | ✅ |
+| Audit log | ✅ |
+| Rate limiting | ✅ |
+| Content blocking | ✅ |
 | Python SDK | ✅ |
 | Docker deployment | ✅ |
 | Servo embed | ⏳ later |
 
-## Quick start
+## Download
 
-### Option 1: Download pre-built binary (recommended)
+Pre-built binaries for every push to `master`:
 
-1. Go to [Releases](https://github.com/MrKamura/kovax-mcp/releases) or [Actions](https://github.com/MrKamura/kovax-mcp/actions)
-2. Download the binary for your OS
-3. Extract and add to your PATH
+| Platform | Download |
+|----------|----------|
+| **Windows** x86_64 | [kovax-mcp-windows-x86_64.exe](https://github.com/MrKamura/kovax-mcp/actions) |
+| **Linux** x86_64 | [kovax-mcp-linux-x86_64](https://github.com/MrKamura/kovax-mcp/actions) |
+| **macOS** aarch64 | [kovax-mcp-macos-aarch64](https://github.com/MrKamura/kovax-mcp/actions) |
 
-Or use the download script:
+Go to [Actions](https://github.com/MrKamura/kovax-mcp/actions), pick the latest successful run, and download artifacts from the bottom of the page.
+
+Or use the script:
 ```bash
 ./scripts/download-ci-build.sh
 ```
 
-### Option 2: Build from source
+## Quick start
+
+### Build from source
 
 ```bash
 # requires Rust stable
 cargo build --release
-cargo test
 ```
 
-### Option 3: Docker
+### Docker
 
 ```bash
 docker build -t kovax-mcp .
@@ -115,15 +124,49 @@ MCP endpoint: `http://localhost:3000/mcp`
 | Tool | What it does |
 |------|----------------|
 | `session_new` / `session_list` / `session_close` | Isolated browsing sessions |
-| `goto` | Navigate (policy-checked) |
+| `goto` | Navigate (policy-checked, rate-limited, audited) |
 | `snapshot` | Accessibility tree with `ref`s |
 | `markdown` | Token-cheap page extract |
-| `click` / `fill` | Act by `ref` |
+| `click` / `fill` | Act by `ref` (rate-limited, audited) |
 | `screenshot` | Capture PNG of current page |
 | `tabs` / `tab_focus` | Tab management |
 | `status` | Backend + policy summary |
 
 Typical agent loop: `goto` → `snapshot` → `click`/`fill` → `markdown`.
+
+## Enterprise features
+
+All enterprise features are **off by default** — enable in `config/default.toml`:
+
+### Audit log
+```toml
+[audit]
+path = "kovax-audit.log"   # JSON-lines, one event per action
+```
+
+### Rate limiting
+```toml
+[rate_limit]
+enabled = true
+max_navigations_per_min = 60
+max_snapshots_per_min = 120
+max_clicks_per_min = 120
+max_fills_per_min = 60
+```
+
+### Content blocking
+```toml
+[content_block]
+enabled = true
+extra_block_domains = ["ads.example.com"]
+allow_domains = ["trusted.com"]
+```
+
+### Cookie persistence
+```toml
+[cookies]
+dir = "./cookies"   # saves login sessions per label
+```
 
 ## Environment variables
 
@@ -135,6 +178,8 @@ Typical agent loop: `goto` → `snapshot` → `click`/`fill` → `markdown`.
 | `KOVAX_PORT` | `3000` | HTTP transport port |
 | `KOVAX_BIND` | `0.0.0.0` | HTTP transport bind address |
 | `KOVAX_CONFIG` | — | Path to config file |
+| `KOVAX_AUDIT_LOG` | — | Audit log file path |
+| `KOVAX_COOKIES_DIR` | — | Cookie persistence directory |
 | `RUST_LOG` | `info` | Log level |
 
 ## Configuration
@@ -158,8 +203,11 @@ See [`docs/architecture.md`](docs/architecture.md) and [`docs/deployment.md`](do
 
 ```
 Agent ──MCP──► kovax-mcp ──► PolicyGuard ──► BrowserBackend
-                                   │              │
-                              SessionStore    Stub → CDP → Servo
+                 │                              │
+            RateLimiter                   Stub → CDP → Servo
+            AuditLog
+            ContentBlocker
+            CookieStore
 ```
 
 ## License
