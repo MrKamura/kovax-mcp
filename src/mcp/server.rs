@@ -227,6 +227,7 @@ impl KovaxServer {
         })
     }
 
+    #[allow(clippy::result_large_err)]
     async fn resolve_session(&self, session_id: Option<String>) -> Result<String, CallToolResult> {
         match session_id {
             Some(id) => Ok(id),

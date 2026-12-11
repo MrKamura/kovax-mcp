@@ -55,7 +55,6 @@ pub struct FirefoxBbackend {
 
 /// A page handle wrapping a WebDriver WebElement with our metadata.
 struct PageHandle {
-    element_id: String,
     url: String,
     title: String,
     nodes: HashMap<String, A11yElement>,
@@ -67,25 +66,25 @@ impl FirefoxBbackend {
         let mut caps = DesiredCapabilities::firefox();
 
         if config.headless {
-            caps.add_arg("-headless");
+            let _ = caps.add_arg("-headless");
         }
 
         if let Some(ref path) = config.firefox_path {
-            caps.set_firefox_binary(path);
+            let _ = caps.set_firefox_binary(path);
         }
 
         if let Some(ref proxy) = config.proxy {
             // Firefox proxy configuration via preferences
             let mut prefs =
                 thirtyfour::common::capabilities::firefox::FirefoxPreferences::default();
-            prefs.set("network.proxy.type", serde_json::json!(1)); // Manual proxy
+            let _ = prefs.set("network.proxy.type", serde_json::json!(1)); // Manual proxy
 
             if proxy.starts_with("socks5://") {
                 let addr = proxy.trim_start_matches("socks5://");
                 let parts: Vec<&str> = addr.split(':').collect();
                 if parts.len() == 2 {
-                    prefs.set("network.proxy.socks", serde_json::json!(parts[0]));
-                    prefs.set(
+                    let _ = prefs.set("network.proxy.socks", serde_json::json!(parts[0]));
+                    let _ = prefs.set(
                         "network.proxy.socks_port",
                         serde_json::json!(parts[1].parse::<i32>().unwrap_or(1080)),
                     );
@@ -94,8 +93,8 @@ impl FirefoxBbackend {
                 let addr = proxy.trim_start_matches("http://");
                 let parts: Vec<&str> = addr.split(':').collect();
                 if parts.len() == 2 {
-                    prefs.set("network.proxy.http", serde_json::json!(parts[0]));
-                    prefs.set(
+                    let _ = prefs.set("network.proxy.http", serde_json::json!(parts[0]));
+                    let _ = prefs.set(
                         "network.proxy.http_port",
                         serde_json::json!(parts[1].parse::<i32>().unwrap_or(8080)),
                     );
@@ -274,7 +273,7 @@ impl BrowserBackend for FirefoxBbackend {
 
     async fn markdown(&self, tab_id: &str) -> Result<String> {
         let pages = self.pages.lock().await;
-        let handle = pages
+        let _handle = pages
             .get(tab_id)
             .ok_or_else(|| KovaxError::TabNotFound(tab_id.into()))?;
 
@@ -447,7 +446,6 @@ impl BrowserBackend for FirefoxBbackend {
         pages.insert(
             id.clone(),
             PageHandle {
-                element_id: id.clone(),
                 url: initial_url.to_string(),
                 title: title.clone(),
                 nodes,
