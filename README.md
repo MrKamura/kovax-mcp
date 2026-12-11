@@ -147,6 +147,26 @@ MCP endpoint: `http://localhost:3000/mcp`
 
 Typical agent loop: `goto` → `snapshot` → `click`/`fill` → `markdown`.
 
+## Comparison
+
+| Feature | **Kovax** | Browser Use | Firecrawl | Playwright MCP |
+|---------|-----------|-------------|-----------|----------------|
+| Token efficiency | **5-12x fewer** | Screenshots | Cloud API | Screenshots |
+| Memory usage | **43-76% less** | High | N/A | High |
+| Security policies | **9 built-in** | None | Basic | None |
+| Binary size | **15 MB** | Python deps | Cloud | Node.js deps |
+| MCP native | ✅ | ❌ | ❌ | ✅ |
+| Self-hosted | ✅ | ✅ | ❌ | ✅ |
+
+**Kovax advantages:**
+- 5-12x fewer tokens (a11y tree vs screenshots)
+- 43-76% less memory (Rust + Lightpanda)
+- 9 security policies out-of-the-box
+- 1.3-1.9x faster than screenshot-based agents
+- Zero dependencies (single binary)
+
+See [`docs/COMPARISON.md`](docs/COMPARISON.md) for detailed comparison.
+
 ## Token Efficiency
 
 Kovax observations are **5–12x cheaper** than screenshots or raw HTML:

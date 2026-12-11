@@ -120,6 +120,34 @@
       font-size: 0.95rem;
     }
 
+    /* Comparison */
+    .comparison-section {
+      padding: 60px 0;
+      border-top: 1px solid var(--border);
+    }
+    .comparison-section h2 {
+      text-align: center;
+      font-size: 2rem;
+      margin-bottom: 32px;
+    }
+    .comparison-table {
+      max-width: 900px;
+      margin: 0 auto;
+      overflow-x: auto;
+    }
+    .comparison-table th:first-child,
+    .comparison-table td:first-child {
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .comparison-table .check {
+      color: var(--green);
+      font-weight: 600;
+    }
+    .comparison-table .cross {
+      color: #f85149;
+    }
+
     /* Benchmark */
     .benchmark-section {
       padding: 60px 0;
@@ -309,6 +337,72 @@
           <p>Drive real Firefox via WebDriver BiDi. Headless mode, proxy support, full cookie persistence.</p>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section class="comparison-section" id="comparison">
+    <div class="container">
+      <h2>📊 Comparison</h2>
+      <div class="comparison-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Feature</th>
+              <th>Kovax</th>
+              <th>Browser Use</th>
+              <th>Firecrawl</th>
+              <th>Playwright MCP</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Token efficiency</td>
+              <td class="check">5-12x fewer</td>
+              <td>Screenshots</td>
+              <td>Cloud API</td>
+              <td>Screenshots</td>
+            </tr>
+            <tr>
+              <td>Memory usage</td>
+              <td class="check">43-76% less</td>
+              <td>High</td>
+              <td>N/A</td>
+              <td>High</td>
+            </tr>
+            <tr>
+              <td>Security policies</td>
+              <td class="check">9 built-in</td>
+              <td class="cross">None</td>
+              <td>Basic</td>
+              <td class="cross">None</td>
+            </tr>
+            <tr>
+              <td>Binary size</td>
+              <td class="check">15 MB</td>
+              <td>Python deps</td>
+              <td>Cloud</td>
+              <td>Node.js deps</td>
+            </tr>
+            <tr>
+              <td>MCP native</td>
+              <td class="check">✅</td>
+              <td class="cross">❌</td>
+              <td class="cross">❌</td>
+              <td class="check">✅</td>
+            </tr>
+            <tr>
+              <td>Self-hosted</td>
+              <td class="check">✅</td>
+              <td class="check">✅</td>
+              <td class="cross">❌</td>
+              <td class="check">✅</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="text-align: center; margin-top: 24px; color: var(--text-muted);">
+        <a href="https://github.com/MrKamura/kovax-mcp/blob/master/docs/COMPARISON.md">Detailed comparison →</a>
+      </p>
     </div>
   </section>
 
