@@ -19,6 +19,19 @@ fn tool_err(err: KovaxError) -> CallToolResult {
     CallToolResult::error(vec![ContentBlock::text(err.to_mcp_message())])
 }
 
+// SECURITY NOTE: Redirect/click navigation protection
+//
+// Current implementation checks the final URL *after* the request has been sent.
+// This is a post-hoc check: if a public URL redirects to a private host, the
+// request to that private host has already been made before we detect it.
+//
+// Full protection requires CDP Fetch.enable intercept (Fetch.requestPaused),
+// which allows checking URLs *before* the request is sent. This is tracked as
+// a known limitation and should be implemented in a future iteration.
+//
+// Until then, the policy-first claim should be qualified as:
+// "policy-first with known limitations on client-side redirects"
+
 fn base64_encode(data: &[u8]) -> String {
     use base64::Engine;
     base64::engine::general_purpose::STANDARD.encode(data)
