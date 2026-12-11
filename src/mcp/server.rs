@@ -358,7 +358,14 @@ impl KovaxServer {
             return Ok(tool_err(err));
         }
 
-        let url = match self.store.policy().check_navigation(&params.url) {
+        // Resolve DNS and validate every returned address, not just the literal
+        // host — defeats SSRF via hostnames that resolve to private/link-local IPs.
+        let url = match self
+            .store
+            .policy()
+            .check_navigation_resolved(&params.url)
+            .await
+        {
             Ok(url) => url,
             Err(err) => {
                 self.audit
@@ -680,6 +687,17 @@ impl KovaxServer {
                 "extractor '{}' does not match URL: {}",
                 params.extractor, snap.url
             ))));
+        }
+
+        // User-defined extractors run arbitrary JS from config. Gate them behind
+        // the same policy that controls evaluate_js, so `allow_evaluate_js=false`
+        // actually blocks them. Built-in presets are trusted and always allowed.
+        if !self.extractors.is_builtin(&params.extractor) {
+            if let Err(err) = self.store.policy().check_evaluate_js() {
+                self.audit
+                    .log_denied(&session_id, "extract", &params.extractor, &err.to_string());
+                return Ok(tool_err(err));
+            }
         }
 
         // Execute the extractor script in the browser

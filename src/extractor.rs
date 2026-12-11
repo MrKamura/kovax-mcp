@@ -178,6 +178,15 @@ impl ExtractorRegistry {
         }
     }
 
+    /// Whether an extractor is a trusted built-in preset.
+    ///
+    /// Built-in extractors ship with the binary and are trusted; user-defined
+    /// extractors load arbitrary JavaScript from config and must be gated by
+    /// the `allow_evaluate_js` policy — otherwise they bypass it entirely.
+    pub fn is_builtin(&self, extractor_name: &str) -> bool {
+        BUILTIN_NAMES.contains(&extractor_name)
+    }
+
     /// Load custom extractors from config definitions.
     pub fn load_custom(&mut self, defs: &[ExtractorDef]) {
         for def in defs {
