@@ -20,6 +20,7 @@ async-trait = "0.1"
 base64 = "0.22"
 chromiumoxide = { version = "0.9" }
 thirtyfour = { version = "0.38", default-features = false, features = ["bidi", "reqwest", "rustls"] }
+chrono = "0.4"
 rmcp = { version = "3.13.0", features = ["server", "transport-io", "transport-streamable-http-server"] }
 schemars = "1"
 serde = { version = "1", features = ["derive"] }

@@ -67,37 +67,48 @@ impl FirefoxBbackend {
         let mut caps = DesiredCapabilities::firefox();
 
         if config.headless {
-            caps.add_argument("-headless");
+            caps.add_arg("-headless");
         }
 
         if let Some(ref path) = config.firefox_path {
-            caps.set_binary(path);
+            caps.set_firefox_binary(path);
         }
 
         if let Some(ref proxy) = config.proxy {
             // Firefox proxy configuration via preferences
-            caps.set_preference("network.proxy.type", 1); // Manual proxy
+            let mut prefs =
+                thirtyfour::common::capabilities::firefox::FirefoxPreferences::default();
+            prefs.insert("network.proxy.type".to_string(), serde_json::json!(1)); // Manual proxy
+
             if proxy.starts_with("socks5://") {
                 let addr = proxy.trim_start_matches("socks5://");
                 let parts: Vec<&str> = addr.split(':').collect();
                 if parts.len() == 2 {
-                    caps.set_preference("network.proxy.socks", parts[0]);
-                    caps.set_preference(
-                        "network.proxy.socks_port",
-                        parts[1].parse::<i32>().unwrap_or(1080),
+                    prefs.insert(
+                        "network.proxy.socks".to_string(),
+                        serde_json::json!(parts[0]),
+                    );
+                    prefs.insert(
+                        "network.proxy.socks_port".to_string(),
+                        serde_json::json!(parts[1].parse::<i32>().unwrap_or(1080)),
                     );
                 }
             } else if proxy.starts_with("http://") {
                 let addr = proxy.trim_start_matches("http://");
                 let parts: Vec<&str> = addr.split(':').collect();
                 if parts.len() == 2 {
-                    caps.set_preference("network.proxy.http", parts[0]);
-                    caps.set_preference(
-                        "network.proxy.http_port",
-                        parts[1].parse::<i32>().unwrap_or(8080),
+                    prefs.insert(
+                        "network.proxy.http".to_string(),
+                        serde_json::json!(parts[0]),
+                    );
+                    prefs.insert(
+                        "network.proxy.http_port".to_string(),
+                        serde_json::json!(parts[1].parse::<i32>().unwrap_or(8080)),
                     );
                 }
             }
+
+            let _ = caps.set_preferences(prefs);
         }
 
         // Connect to geckodriver (assumes it's running or will be auto-managed)
@@ -142,7 +153,7 @@ impl FirefoxBbackend {
         "#;
 
         let result = driver
-            .execute_script(js, [])
+            .execute(js, [])
             .await
             .map_err(|e| KovaxError::Backend(format!("failed to execute a11y script: {e}")))?;
 
@@ -205,7 +216,7 @@ impl BrowserBackend for FirefoxBbackend {
 
     async fn navigate(&self, tab_id: &str, url: &str) -> Result<NavigateResult> {
         let pages = self.pages.lock().await;
-        let handle = pages
+        let _handle = pages
             .get(tab_id)
             .ok_or_else(|| KovaxError::TabNotFound(tab_id.into()))?;
 
@@ -287,7 +298,7 @@ impl BrowserBackend for FirefoxBbackend {
         "#;
 
         let result = driver
-            .execute_script(js, [])
+            .execute(js, [])
             .await
             .map_err(|e| KovaxError::Backend(format!("markdown extraction failed: {e}")))?;
 
@@ -338,7 +349,7 @@ impl BrowserBackend for FirefoxBbackend {
         );
 
         driver
-            .execute_script(&js, [])
+            .execute(&js, [])
             .await
             .map_err(|e| KovaxError::Backend(format!("click failed: {e}")))?;
 
@@ -401,7 +412,7 @@ impl BrowserBackend for FirefoxBbackend {
         );
 
         driver
-            .execute_script(&js, [])
+            .execute(&js, [])
             .await
             .map_err(|e| KovaxError::Backend(format!("fill failed: {e}")))?;
 
@@ -418,7 +429,7 @@ impl BrowserBackend for FirefoxBbackend {
 
         // Create new window (tab)
         driver
-            .new_window(WindowType::Tab, None)
+            .new_window()
             .await
             .map_err(|e| KovaxError::Backend(format!("failed to create tab: {e}")))?;
 
@@ -502,10 +513,19 @@ impl BrowserBackend for FirefoxBbackend {
             .as_ref()
             .ok_or_else(|| KovaxError::Backend("driver not initialized".into()))?;
 
-        let screenshot = driver
-            .screenshot()
+        // Save to temp file and read back
+        let temp_path =
+            std::env::temp_dir().join(format!("kovax-screenshot-{}.png", uuid::Uuid::new_v4()));
+        driver
+            .screenshot(&temp_path)
             .await
             .map_err(|e| KovaxError::Backend(format!("screenshot failed: {e}")))?;
+
+        let screenshot = std::fs::read(&temp_path)
+            .map_err(|e| KovaxError::Backend(format!("failed to read screenshot: {e}")))?;
+
+        // Clean up temp file
+        let _ = std::fs::remove_file(&temp_path);
 
         Ok(screenshot)
     }
@@ -522,20 +542,27 @@ impl BrowserBackend for FirefoxBbackend {
             .ok_or_else(|| KovaxError::Backend("driver not initialized".into()))?;
 
         let cookies = driver
-            .cookies()
+            .all_cookies()
             .await
             .map_err(|e| KovaxError::Backend(format!("get_cookies failed: {e}")))?;
 
         Ok(cookies
             .into_iter()
             .map(|c| PersistedCookie {
-                name: c.name,
-                value: c.value,
-                domain: c.domain,
-                path: c.path,
-                secure: c.secure,
-                http_only: c.http_only,
-                expires: c.expiry.map(|e| e.timestamp() as f64),
+                name: c.name().to_string(),
+                value: c.value().to_string(),
+                domain: c.domain().to_string(),
+                path: c.path().to_string(),
+                secure: c.secure(),
+                http_only: c.http_only(),
+                expires: c.expiry().and_then(|e| {
+                    // Convert NaiveDateTime to Unix timestamp
+                    use std::time::{SystemTime, UNIX_EPOCH};
+                    let duration = e.signed_duration_since(
+                        chrono::NaiveDateTime::from_timestamp_opt(0, 0).unwrap_or_default(),
+                    );
+                    Some(duration.num_milliseconds() as f64 / 1000.0)
+                }),
             })
             .collect())
     }
@@ -552,7 +579,7 @@ impl BrowserBackend for FirefoxBbackend {
             .ok_or_else(|| KovaxError::Backend("driver not initialized".into()))?;
 
         for cookie in cookies {
-            let mut builder = CookieBuilder::new(&cookie.name, &cookie.value)
+            let mut builder = thirtyfour::CookieBuilder::new(&cookie.name, &cookie.value)
                 .domain(&cookie.domain)
                 .path(&cookie.path);
 
@@ -563,14 +590,14 @@ impl BrowserBackend for FirefoxBbackend {
                 builder = builder.http_only();
             }
             if let Some(expiry) = cookie.expires {
-                let expiry_time = chrono::DateTime::from_timestamp(expiry as i64, 0)
-                    .map(|dt| dt.naive_utc())
-                    .unwrap_or_default();
+                // Convert Unix timestamp to NaiveDateTime
+                let expiry_time = chrono::NaiveDateTime::from_timestamp_opt(expiry as i64, 0)
+                    .unwrap_or_else(|| chrono::NaiveDateTime::from_timestamp_opt(0, 0).unwrap());
                 builder = builder.expiry(expiry_time);
             }
 
             driver
-                .set_cookie(builder.build())
+                .add_cookie(builder.build())
                 .await
                 .map_err(|e| KovaxError::Backend(format!("set_cookie failed: {e}")))?;
         }
@@ -590,7 +617,7 @@ impl BrowserBackend for FirefoxBbackend {
             .ok_or_else(|| KovaxError::Backend("driver not initialized".into()))?;
 
         driver
-            .clear_cookies()
+            .delete_all_cookies()
             .await
             .map_err(|e| KovaxError::Backend(format!("clear_cookies failed: {e}")))?;
 
