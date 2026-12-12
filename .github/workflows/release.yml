@@ -34,10 +34,11 @@ jobs:
 
       - name: Prepare artifact
         run: |
+          ver="${GITHUB_REF_NAME#v}"
           mkdir -p dist
-          cp target/release/kovax-mcp dist/${BIN_NAME}-linux-x86_64
+          cp target/release/kovax-mcp "dist/${BIN_NAME}-${ver}-linux-x86_64"
           cd dist
-          sha256sum ${BIN_NAME}-linux-x86_64 > ${BIN_NAME}-linux-x86_64.sha256
+          sha256sum "${BIN_NAME}-${ver}-linux-x86_64" > "${BIN_NAME}-${ver}-linux-x86_64.sha256"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v5
@@ -70,10 +71,11 @@ jobs:
       - name: Prepare artifact
         shell: bash
         run: |
+          ver="${GITHUB_REF_NAME#v}"
           mkdir -p dist
-          cp target/release/kovax-mcp.exe dist/${BIN_NAME}-windows-x86_64.exe
+          cp target/release/kovax-mcp.exe "dist/${BIN_NAME}-${ver}-windows-x86_64.exe"
           cd dist
-          sha256sum ${BIN_NAME}-windows-x86_64.exe > ${BIN_NAME}-windows-x86_64.exe.sha256
+          sha256sum "${BIN_NAME}-${ver}-windows-x86_64.exe" > "${BIN_NAME}-${ver}-windows-x86_64.exe.sha256"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v5
@@ -105,10 +107,11 @@ jobs:
 
       - name: Prepare artifact
         run: |
+          ver="${GITHUB_REF_NAME#v}"
           mkdir -p dist
-          cp target/release/kovax-mcp dist/${BIN_NAME}-macos-x86_64
+          cp target/release/kovax-mcp "dist/${BIN_NAME}-${ver}-macos-x86_64"
           cd dist
-          shasum -a 256 ${BIN_NAME}-macos-x86_64 > ${BIN_NAME}-macos-x86_64.sha256
+          shasum -a 256 "${BIN_NAME}-${ver}-macos-x86_64" > "${BIN_NAME}-${ver}-macos-x86_64.sha256"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v5
@@ -140,10 +143,11 @@ jobs:
 
       - name: Prepare artifact
         run: |
+          ver="${GITHUB_REF_NAME#v}"
           mkdir -p dist
-          cp target/release/kovax-mcp dist/${BIN_NAME}-macos-aarch64
+          cp target/release/kovax-mcp "dist/${BIN_NAME}-${ver}-macos-aarch64"
           cd dist
-          shasum -a 256 ${BIN_NAME}-macos-aarch64 > ${BIN_NAME}-macos-aarch64.sha256
+          shasum -a 256 "${BIN_NAME}-${ver}-macos-aarch64" > "${BIN_NAME}-${ver}-macos-aarch64.sha256"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v5
@@ -171,12 +175,28 @@ jobs:
           find artifacts -type f -exec cp {} release/ \;
           ls -la release/
 
+      - name: Release notes from changelog
+        run: |
+          ver="${GITHUB_REF_NAME#v}"
+          escaped=$(printf '%s' "$ver" | sed 's/\./\\./g')
+          awk -v ver="$escaped" '
+            $0 ~ "^## \\[" ver "\\]" {p=1; next}
+            $0 ~ "^## \\[" && p {exit}
+            p {print}
+          ' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then
+            echo "CHANGELOG.md has no section for ${ver}"
+            exit 1
+          fi
+
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
+          name: kovax-mcp ${{ github.ref_name }}
+          body_path: notes.md
           files: release/*
-          generate_release_notes: true
           draft: false
           prerelease: false
+          make_latest: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
