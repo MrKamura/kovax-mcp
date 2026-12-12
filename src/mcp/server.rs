@@ -170,7 +170,7 @@ impl KovaxServer {
     ) -> Result<Self, KovaxError> {
         let policy = Arc::new(PolicyGuard::new(policy));
 
-        let cdp_backend = crate::browser::CdpBackend::new(cdp_config).await?;
+        let cdp_backend = crate::browser::CdpBackend::new(cdp_config, policy.clone()).await?;
         let cdp_backend = Arc::new(cdp_backend);
 
         let backend_factory: Arc<
@@ -228,7 +228,7 @@ impl KovaxServer {
     ) -> Result<Self, KovaxError> {
         let policy = Arc::new(PolicyGuard::new(policy));
 
-        let cdp_backend = crate::browser::CdpBackend::new(cdp_config).await?;
+        let cdp_backend = crate::browser::CdpBackend::new(cdp_config, policy.clone()).await?;
         let cdp_backend = Arc::new(cdp_backend);
 
         let backend_factory: Arc<

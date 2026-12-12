@@ -90,6 +90,7 @@ pub struct CdpBackend {
     shutdown_tx: Option<oneshot::Sender<()>>,
     pages: Mutex<HashMap<String, PageHandle>>,
     navigation_timeout_ms: u64,
+    policy: Arc<crate::policy::PolicyGuard>,
 }
 
 impl CdpBackend {
@@ -98,7 +99,7 @@ impl CdpBackend {
     /// If `config.connect_url` is set, connects to an existing CDP endpoint
     /// (e.g. Lightpanda at `http://127.0.0.1:9222`).
     /// Otherwise launches a new Chrome/Chromium instance.
-    pub async fn new(config: CdpConfig) -> Result<Self> {
+    pub async fn new(config: CdpConfig, policy: Arc<crate::policy::PolicyGuard>) -> Result<Self> {
         let (browser, mut handler) = if let Some(ref url) = config.connect_url {
             // Connect to existing CDP endpoint (Lightpanda, remote Chrome, etc.)
             tracing::info!("connecting to existing CDP endpoint: {url}");
@@ -176,6 +177,7 @@ impl CdpBackend {
             shutdown_tx: Some(shutdown_tx),
             pages: Mutex::new(HashMap::new()),
             navigation_timeout_ms: nav_timeout,
+            policy,
         })
     }
 
@@ -315,13 +317,24 @@ impl BrowserBackend for CdpBackend {
 
         // Capture the FINAL url after any redirects. Chrome follows redirects
         // transparently, so the requested url may differ from where we landed.
-        // The server re-checks this against policy to block redirect-to-private SSRF.
         let final_url = page
             .url()
             .await
             .ok()
             .flatten()
             .unwrap_or_else(|| url.to_string());
+
+        // Re-check the final URL against policy: a public page can redirect to
+        // a private/loopback host, and only the post-navigation URL reveals it.
+        // about:blank never goes through DNS; it is always allowed.
+        if final_url != "about:blank" {
+            if let Err(err) = self.policy.check_navigation_resolved(&final_url).await {
+                // Best-effort: navigate the tab away from the blocked target.
+                let _ = page.goto("about:blank").await;
+                handle.url = "about:blank".to_string();
+                return Err(err);
+            }
+        }
 
         // Get title
         let title = Self::get_title(page).await;

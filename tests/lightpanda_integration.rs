@@ -27,7 +27,11 @@ async fn create_test_backend() -> Option<CdpBackend> {
         ..Default::default()
     };
 
-    match CdpBackend::new(config).await {
+    let policy = std::sync::Arc::new(kovax_mcp::policy::PolicyGuard::new(
+        kovax_mcp::policy::PolicyConfig::default(),
+    ));
+
+    match CdpBackend::new(config, policy).await {
         Ok(backend) => {
             eprintln!("Connected to Lightpanda at {url}");
             Some(backend)
