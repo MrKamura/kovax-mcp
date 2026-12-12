@@ -83,42 +83,6 @@ jobs:
           name: kovax-mcp-windows-x86_64
           path: dist/
 
-  build-macos-x86:
-    name: Build (macOS x86_64)
-    runs-on: macos-13
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache cargo
-        uses: actions/cache@v5
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: macos-x86-cargo-release-${{ hashFiles('**/Cargo.lock') }}
-
-      - name: Build release
-        run: cargo build --release
-
-      - name: Prepare artifact
-        run: |
-          ver="${GITHUB_REF_NAME#v}"
-          mkdir -p dist
-          cp target/release/kovax-mcp "dist/${BIN_NAME}-${ver}-macos-x86_64"
-          cd dist
-          shasum -a 256 "${BIN_NAME}-${ver}-macos-x86_64" > "${BIN_NAME}-${ver}-macos-x86_64.sha256"
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@v5
-        with:
-          name: kovax-mcp-macos-x86_64
-          path: dist/
-
   build-macos-arm:
     name: Build (macOS aarch64)
     runs-on: macos-latest
@@ -157,7 +121,7 @@ jobs:
 
   create-release:
     name: Create GitHub Release
-    needs: [build-linux, build-windows, build-macos-x86, build-macos-arm]
+    needs: [build-linux, build-windows, build-macos-arm]
     runs-on: ubuntu-latest
     permissions:
       contents: write
