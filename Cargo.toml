@@ -1,6 +1,6 @@
 [package]
 name = "kovax-mcp"
-version = "0.6.0"
+version = "1.0.0"
 edition = "2021"
 description = "Agent-native browser runtime exposed over MCP"
 license = "MIT"

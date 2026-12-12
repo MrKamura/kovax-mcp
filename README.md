@@ -37,7 +37,7 @@ Pre-built binaries are attached to every [GitHub Release](https://github.com/MrK
 
 Each binary has a `.sha256` checksum file for verification.
 
-**Latest release:** [v0.6.0](https://github.com/MrKamura/kovax-mcp/releases/latest)
+**Version:** `1.0.0`. Pushing the tag `v1.0.0` publishes the binaries on [GitHub Releases](https://github.com/MrKamura/kovax-mcp/releases).
 
 ## Quick start
 

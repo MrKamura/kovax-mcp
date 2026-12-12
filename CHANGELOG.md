@@ -5,6 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.0] - 2026-12-12
+
+First stable release of the local MCP browser. The public contract is what the README security model says: policy on navigation, one Chrome process with a browser context per session, and HTTP that stays on localhost unless a bearer token is set.
+
+### Added
+
+- Chrome session isolation. Each session gets a browser context, and `SessionBackend` refuses tabs that belong to another session.
+- HTTP transport guard. Bind defaults to `127.0.0.1`. A non-loopback bind refuses to start without `KOVAX_HTTP_TOKEN`, and `/mcp` accepts only `Authorization: Bearer`. `GET /health` is the process probe. `GET /ready` returns 503 when the shared Chrome handler has stopped.
+- CI smoke for that HTTP path: a request without a token is refused, `/health` returns 200, `127.0.0.1` is blocked, and two Chrome sessions do not share cookies.
+- Token benchmark and `docs/COMPARISON.md`.
+
+### Changed
+
+- SSRF checks resolve DNS and fail closed. Covered ranges include loopback, link-local, IPv6 ULA, IPv4-mapped IPv6, and CG-NAT. After `goto`, the final URL is checked again in `CdpBackend::navigate` and in the MCP tool; a denied redirect sends the tab to `about:blank`.
+- Custom extractors run only when `evaluate_js` is enabled. Built-in extractors stay trusted.
+- `KOVAX_BACKEND=firefox` exits at startup. WebDriver BiDi has no browser-context isolation, so the process does not open a shared cookie jar instead.
+- Documentation is in English and matches the code. Unverified speed claims are gone.
+
+### Still outside this release
+
+- Redirects, clicks, and subresources are checked after the request. Pre-request blocking (`Fetch.enable`) is not implemented.
+- DNS rebinding is not prevented. Chrome resolves the name again when it connects.
+- Content blocking applies to the `goto` URL only.
+- Firefox stays unavailable.
+
 ## [0.6.0] - 2026-12-12
 
 ### Added
