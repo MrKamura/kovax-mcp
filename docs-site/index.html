@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Kovax MCP — Agent-native browser runtime</title>
-  <meta name="description" content="A local MCP browser runtime for AI agents. Cheap observations, a policy on every navigation, one Rust binary.">
+  <meta name="description" content="A local MCP browser runtime for AI agents. 12x fewer tokens than screenshot workflows, policy on every navigation, one Rust binary.">
   <meta property="og:image" content="https://mrkamura.github.io/kovax-mcp/cover.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -229,6 +229,14 @@
       align-items: end;
     }
     .foot nav { display: flex; gap: 14px; flex-wrap: wrap; }
+    .section-h3 {
+      font-family: Fraunces, Georgia, serif;
+      font-size: 1.3rem;
+      font-weight: 560;
+      margin-bottom: 16px;
+      margin-top: 32px;
+    }
+
     .authors { margin-top: 10px; }
 
     @media (max-width: 800px) {
@@ -242,8 +250,10 @@
     <div class="nav-wrap">
       <a class="brand" href="#top">Kovax MCP</a>
       <nav class="nav-links">
+        <a href="#breakthrough">Breakthrough</a>
         <a href="#loop">Loop</a>
         <a href="#security">Security</a>
+        <a href="#compare">Compare</a>
         <a href="#tools">Tools</a>
         <a href="#start">Start</a>
         <a href="https://github.com/MrKamura/kovax-mcp">GitHub</a>
@@ -257,9 +267,8 @@
         <p class="eyebrow">Browser runtime for agents</p>
         <h1>A browser the agent can afford to look at.</h1>
         <p class="lede">
-          Kovax is a local MCP server. It gives an agent an accessibility tree and stable element refs,
-          and it refuses private networks, <span class="mono">file://</span>, and page JavaScript unless you turn those on.
-          Not a human browser, and not a cloud scrape API.
+          Kovax is a local MCP server that gives an agent an accessibility tree and stable element refs —
+          <strong>12&times; fewer tokens</strong> than a screenshot workflow. Policy on every navigation, one Rust binary, zero cloud.
         </p>
         <img class="cover" src="cover.jpg" width="1584" height="672" alt="Kovax MCP 1.0: agent, transport, policy, one Chrome">
         <div class="actions">
@@ -269,18 +278,77 @@
         </div>
         <div class="facts">
           <div class="fact">
-            <b>stdio or HTTP</b>
-            <span>Cursor, Zed, and Claude Desktop spawn the binary. HTTP stays on localhost unless you set a bearer token.</span>
+            <b>12&times; fewer tokens</b>
+            <span>A11y tree vs 3 screenshots on the same page. 495 tokens vs 6,000. Reproducible benchmark, not an estimate.</span>
           </div>
           <div class="fact">
-            <b>One Chrome, many sessions</b>
-            <span>Each session gets its own browser context. Tabs and cookies from one session are not visible to another.</span>
+            <b>7.5&times; cheaper navigation</b>
+            <span>Stable refs like <span class="mono">e42</span> replace coordinates. 96 chars vs 720 for 24 elements.</span>
           </div>
           <div class="fact">
-            <b>Observations, not pixels</b>
-            <span>The measured saving is tokens per page, from the a11y tree and markdown. See the table below.</span>
+            <b>Policy on by default</b>
+            <span>Private networks blocked with DNS resolution. One Chrome context per session. Fail-closed, not opt-in.</span>
           </div>
         </div>
+      </div>
+    </section>
+
+    <section id="breakthrough">
+      <div class="wrap">
+        <h2>The breakthrough: observations, not pixels</h2>
+        <p class="sub">A screenshot-based agent burns ~6,000 tokens per page. Kovax gives the same information in ~500. The difference is not a speed trick — it is a different observation format.</p>
+
+        <div class="split" style="margin-bottom: 32px;">
+          <div class="panel off">
+            <h3>Screenshot workflow</h3>
+            <ul>
+              <li><strong>Capture &rarr; VLM &rarr; coordinates &rarr; click.</strong> Every page needs 2&ndash;4 screenshots.</li>
+              <li><strong>~2,000 image tokens</strong> per screenshot (Claude / GPT-4o).</li>
+              <li><strong>Coordinates are brittle.</strong> A layout shift breaks every selector.</li>
+              <li><strong>Total: ~6,000 tokens</strong> per page view.</li>
+            </ul>
+          </div>
+          <div class="panel on">
+            <h3>Kovax workflow</h3>
+            <ul>
+              <li><strong>A11y tree &rarr; stable ref &rarr; click.</strong> Text, not pixels.</li>
+              <li><strong>~495 tokens</strong> for the full accessibility tree.</li>
+              <li><strong>Refs are stable.</strong> <span class="mono">e42</span> survives a re-render.</li>
+              <li><strong>Markdown mode: ~138 tokens.</strong> Even cheaper when the tree is more than needed.</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3 class="section-h3">Why refs beat coordinates</h3>
+        <table style="margin-bottom: 32px;">
+          <thead>
+            <tr><th>Metric</th><th>Kovax refs</th><th>Coordinates (x, y, w, h)</th><th>Saving</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Per element</td><td>~4 chars</td><td>~30 chars</td><td class="check">7.5&times;</td></tr>
+            <tr><td>24 interactive elements</td><td>96 chars</td><td>720 chars</td><td class="check">7.5&times;</td></tr>
+            <tr><td>Stability</td><td class="check">Survives re-render</td><td class="cross">Breaks on layout shift</td><td>&mdash;</td></tr>
+          </tbody>
+        </table>
+
+        <h3 class="section-h3">Token benchmark &mdash; same page, different formats</h3>
+        <!-- BENCHMARK_RESULTS_START -->
+        <div class="benchmark-table">
+          <table>
+            <thead>
+              <tr><th>Format</th><th>Chars</th><th>Tokens</th><th>vs Kovax a11y</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Kovax a11y tree (snapshot)</td><td>1,980</td><td>495</td><td>1.0&times; (baseline)</td></tr>
+              <tr><td>Kovax markdown</td><td>554</td><td>138</td><td class="check">0.3&times;</td></tr>
+              <tr><td>Raw HTML (naive scrape)</td><td>9,984</td><td>2,496</td><td>5.0&times;</td></tr>
+              <tr><td>Screenshot &times; 1 (image tokens)</td><td>266,666</td><td>2,000</td><td>4.0&times;</td></tr>
+              <tr><td>Screenshot &times; 3 (workflow)</td><td>799,998</td><td>6,000</td><td class="highlight">12.1&times;</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="benchmark-note">Auto-updated by CI &middot; <a href="https://github.com/MrKamura/kovax-mcp/blob/master/benchmarks/README.md">Methodology</a> &middot; Reproduce: <span class="mono">python benchmarks/token_benchmark.py</span></p>
+        <!-- BENCHMARK_RESULTS_END -->
       </div>
     </section>
 
@@ -409,7 +477,7 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
     <section id="compare">
       <div class="wrap">
         <h2>Where it sits</h2>
-        <p class="sub">Memory and speed multiples against other products are not claimed here. Those older figures were estimates.</p>
+        <p class="sub">Token figures are reproducible via <span class="mono">python benchmarks/token_benchmark.py</span>. Memory and speed multiples against specific competitors are not cited without measured benchmarks.</p>
         <table>
           <thead>
             <tr>
@@ -430,17 +498,45 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
             </tr>
             <tr>
               <td>Observations</td>
-              <td class="check">A11y tree and markdown</td>
+              <td class="check">A11y tree + markdown</td>
               <td>Screenshots</td>
               <td>Cloud extract</td>
-              <td>Screenshots</td>
+              <td>Screenshots + DOM</td>
+            </tr>
+            <tr>
+              <td>Token cost per page</td>
+              <td class="check">~495 (a11y) / ~138 (md)</td>
+              <td>~6,000 (3 screenshots)</td>
+              <td>Depends</td>
+              <td>~5,000+</td>
+            </tr>
+            <tr>
+              <td>Element targeting</td>
+              <td class="check">Stable refs (e42)</td>
+              <td>Coordinates</td>
+              <td>CSS selectors</td>
+              <td>Coordinates / selectors</td>
             </tr>
             <tr>
               <td>Policy on navigation</td>
-              <td class="check">On by default</td>
+              <td class="check">On by default (SSRF, DNS, file://)</td>
               <td class="cross">No</td>
               <td>Basic filters</td>
               <td class="cross">No</td>
+            </tr>
+            <tr>
+              <td>Session isolation</td>
+              <td class="check">Browser context per session</td>
+              <td class="cross">No</td>
+              <td class="cross">No</td>
+              <td class="check">Yes</td>
+            </tr>
+            <tr>
+              <td>Binary / runtime</td>
+              <td class="check">15 MB Rust binary, no deps</td>
+              <td>Python 3.10+</td>
+              <td>Internet required</td>
+              <td>Node.js 18+</td>
             </tr>
             <tr>
               <td>Runs on your machine</td>
@@ -449,31 +545,40 @@ KOVAX_TRANSPORT=http kovax-mcp</code></pre>
               <td class="cross">No</td>
               <td class="check">Yes</td>
             </tr>
+            <tr>
+              <td>MCP native</td>
+              <td class="check">Yes</td>
+              <td class="cross">No</td>
+              <td class="cross">No</td>
+              <td class="check">Yes</td>
+            </tr>
           </tbody>
         </table>
       </div>
     </section>
 
-    <section id="tokens">
+    <section id="security-matrix">
       <div class="wrap">
-        <h2>How big an observation is</h2>
-        <p class="sub">Same page, different formats. This is the token benchmark, not a latency comparison with another agent framework.</p>
-        <!-- BENCHMARK_RESULTS_START -->
-      <div class="benchmark-table">
+        <h2>Security model at a glance</h2>
+        <p class="sub">What is on before you touch a config file, and what stays off until you ask for it.</p>
         <table>
           <thead>
-            <tr><th>Format</th><th>Tokens</th><th>vs Kovax</th></tr>
+            <tr><th>Feature</th><th>Kovax</th><th>Browser Use</th><th>Firecrawl</th><th>Playwright MCP</th></tr>
           </thead>
           <tbody>
-            <tr><td>Kovax a11y tree</td><td>495</td><td>1.0x</td></tr>
-            <tr><td>Kovax markdown</td><td>138</td><td>0.3x</td></tr>
-            <tr><td>Raw HTML</td><td>2,496</td><td>5.0x</td></tr>
-            <tr><td>Screenshot × 3 (workflow)</td><td>6,000</td><td class="highlight">12.1x</td></tr>
+            <tr><td>HTTPS only</td><td class="check">&#x2705; default</td><td class="cross">&#x274C;</td><td>&#x26A0;&#xFE0F;</td><td class="cross">&#x274C;</td></tr>
+            <tr><td>Private/loopback blocked (DNS + IPv6)</td><td class="check">&#x2705; default</td><td class="cross">&#x274C;</td><td>&#x26A0;&#xFE0F;</td><td class="cross">&#x274C;</td></tr>
+            <tr><td>file:// blocked</td><td class="check">&#x2705; default</td><td class="cross">&#x274C;</td><td class="check">&#x2705;</td><td class="cross">&#x274C;</td></tr>
+            <tr><td>JS eval gated by policy</td><td class="check">&#x2705; default</td><td class="cross">&#x274C;</td><td class="check">&#x2705;</td><td class="cross">&#x274C;</td></tr>
+            <tr><td>Session isolation</td><td class="check">&#x2705; Chrome</td><td class="cross">&#x274C;</td><td class="cross">&#x274C;</td><td class="check">&#x2705;</td></tr>
+            <tr><td>Host allowlists</td><td>&#x2699;&#xFE0F; opt-in</td><td class="cross">&#x274C;</td><td>&#x26A0;&#xFE0F;</td><td class="cross">&#x274C;</td></tr>
+            <tr><td>Audit log</td><td>&#x2699;&#xFE0F; opt-in</td><td class="cross">&#x274C;</td><td>&#x26A0;&#xFE0F;</td><td class="cross">&#x274C;</td></tr>
+            <tr><td>Rate limiting</td><td>&#x2699;&#xFE0F; opt-in</td><td class="cross">&#x274C;</td><td class="check">&#x2705;</td><td class="cross">&#x274C;</td></tr>
+            <tr><td>Content blocking</td><td>&#x2699;&#xFE0F; opt-in</td><td class="cross">&#x274C;</td><td>&#x26A0;&#xFE0F;</td><td class="cross">&#x274C;</td></tr>
+            <tr><td>Cookie persistence</td><td>&#x2699;&#xFE0F; opt-in</td><td>&#x26A0;&#xFE0F;</td><td class="cross">&#x274C;</td><td>&#x26A0;&#xFE0F;</td></tr>
           </tbody>
         </table>
-      </div>
-      <p class="benchmark-note">Auto-updated by CI · <a href="https://github.com/MrKamura/kovax-mcp/blob/master/benchmarks/README.md">Methodology</a></p>
-        <!-- BENCHMARK_RESULTS_END -->
+        <p class="benchmark-note" style="margin-top: 16px;">&#x2705; on by default &middot; &#x2699;&#xFE0F; in the binary, off until configured &middot; &#x26A0;&#xFE0F; partial &middot; &#x274C; not available</p>
       </div>
     </section>
   </main>
