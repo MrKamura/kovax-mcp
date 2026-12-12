@@ -1,5 +1,7 @@
 # Kovax MCP
 
+![Kovax MCP 1.0 — agent, transport, policy, one Chrome](./docs-site/cover.jpg)
+
 **[mrkamura.github.io/kovax-mcp](https://mrkamura.github.io/kovax-mcp)** — Landing page & docs
 
 Agent-native browser runtime for AI agents — exposed over [MCP](https://modelcontextprotocol.io).

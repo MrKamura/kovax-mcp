@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Kovax MCP — Agent-native browser runtime</title>
   <meta name="description" content="A local MCP browser runtime for AI agents. Cheap observations, a policy on every navigation, one Rust binary.">
+  <meta property="og:image" content="https://mrkamura.github.io/kovax-mcp/cover.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,640&family=Outfit:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -90,6 +91,14 @@
       max-width: 42rem;
       color: var(--muted);
       font-size: 1.12rem;
+    }
+    .cover {
+      display: block;
+      width: 100%;
+      height: auto;
+      margin-top: 28px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
     }
     .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 28px; }
     .btn {
@@ -252,6 +261,7 @@
           and it refuses private networks, <span class="mono">file://</span>, and page JavaScript unless you turn those on.
           Not a human browser, and not a cloud scrape API.
         </p>
+        <img class="cover" src="cover.jpg" width="1584" height="672" alt="Kovax MCP 1.0: agent, transport, policy, one Chrome">
         <div class="actions">
           <a class="btn btn-primary" href="https://github.com/MrKamura/kovax-mcp/releases">Download</a>
           <a class="btn btn-ghost" href="#start">Run it locally</a>
