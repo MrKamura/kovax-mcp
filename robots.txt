@@ -1,0 +1,4 @@
+﻿User-agent: *
+Allow: /
+
+Sitemap: https://mrkamura.github.io/kovax-browser-mcp/sitemap.xml
